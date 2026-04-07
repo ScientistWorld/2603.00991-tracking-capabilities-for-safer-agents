@@ -2,9 +2,9 @@
 # Job script for capability-safe Scala evaluation.
 #
 # This runs inside the compute container with:
-#   - Your workspace mounted at /home/user
+#   - Your workspace mounted at /home/user (pre-bundled Scala + Java included)
 #   - CPU resources available (no GPU needed)
-#   - Internet access (compute node has internet)
+#   - No internet needed (Scala + Java pre-bundled in workspace)
 #
 # The script:
 # 1. Downloads Scala 3 (with capture checking) if not present
@@ -21,12 +21,12 @@ echo "Working directory: $(pwd)"
 echo "Disk space:"
 df -h /home/user/ | tail -1
 
-# Download Scala if needed (compute nodes have internet)
-if [ ! -f "method/scala/bin/scala" ]; then
-    echo "Scala not found locally, downloading..."
+# Scala and Java are pre-bundled in the workspace (downloaded on login node)
+if [ ! -f "method/scala/bin/scala" ] || [ ! -f "method/java/bin/java" ]; then
+    echo "Scala or Java not found, downloading..."
     bash scripts/download.sh
 else
-    echo "Scala already available at method/scala/"
+    echo "Scala and Java already available in workspace"
 fi
 
 # Check for Java - prefer our bundled JDK, fall back to system
@@ -55,14 +55,16 @@ echo "=== Checking Capture Checking Support ==="
 CAPTURE_FLAGS=""
 for flags in "-Xcapture-check" "-Xexperimental:capture-checking" "-Xcapture-check -language:experimental.captureChecking" ""; do
     echo "Testing flags: $flags"
-    TMPFILE=$(mktemp)
+    TMPFILE="/dev/shm/scala_test_$$.scala"
     echo 'import language.experimental.captureChecking' > "$TMPFILE"
-    if method/scala/bin/scalac $flags -d /tmp "$TMPFILE" 2>/dev/null; then
+    if method/scala/bin/scalac $flags -d /dev/shm "$TMPFILE" 2>/dev/null; then
         CAPTURE_FLAGS="$flags"
         echo "  OK - flags work: $flags"
+        rm -f "$TMPFILE" /dev/shm/*.class 2>/dev/null || true
         break
     else
         echo "  FAILED"
+        rm -f "$TMPFILE" 2>/dev/null || true
     fi
 done
 
