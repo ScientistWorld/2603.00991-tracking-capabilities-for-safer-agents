@@ -1,8 +1,8 @@
 # Apptainer definition file for capability-safe Scala evaluation.
 #
 # This environment contains:
-#   - Scala 3 compiler with capture checking support
-#   - Java 17 (required by Scala)
+#   - Scala 3 compiler with capture checking support (workspace method/scala/)
+#   - Adoptium JDK 17 (workspace method/java/, downloaded by download.sh)
 #   - Python 3 (for evaluation harness)
 #   - Capability-safe library patterns
 #   - Evaluation harness
@@ -13,31 +13,27 @@ Bootstrap: docker
 From: ubuntu:22.04
 
 %post
-    # Install system dependencies
+    # Install minimal system dependencies
+    # Note: Java 17 is bundled in the workspace (method/java/) from download.sh
+    # Scala 3 is also bundled in the workspace (method/scala/)
     apt-get update -qq
     apt-get install -y -qq \
-        openjdk-17-jdk-headless \
         python3 python3-pip curl wget git \
-        tmux vim-tiny less \
-        scala
-
-    # Cleanup
+        tmux vim-tiny less
     rm -rf /var/lib/apt/lists/*
 
     # Create working directory
-    mkdir -p /home/user/data /home/user/method
+    mkdir -p /home/user/data /home/user/method /home/user/checkpoints /home/user/scoring
     chmod 755 /home/user
 
 %environment
     export HOME=/home/user
-    export PATH="/home/user/method/scala/bin:${PATH}"
-    export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+    # Scala and Java are bundled in the workspace
+    export PATH="/home/user/method/scala/bin:/home/user/method/java/bin:${PATH}"
+    export JAVA_HOME=/home/user/method/java
+    export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
     export PYTHONUNBUFFERED=1
 
 %files
     # Capability-safe library patterns
-    method/classified.scala /home/user/method/classified.scala
-    method/filesystem.scala /home/user/method/filesystem.scala
-    method/test_safe.scala /home/user/method/test_safe.scala
-    method/test_unsafe.scala /home/user/method/test_unsafe.scala
-    method/Makefile /home/user/method/Makefile
+    method/ /home/user/method/

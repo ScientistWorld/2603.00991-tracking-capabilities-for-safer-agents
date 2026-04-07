@@ -16,15 +16,34 @@ cd /home/user
 
 mkdir -p scoring
 
+# Set up Java environment (bundled with workspace)
+if [ -f "/home/user/method/java/bin/java" ]; then
+    export JAVA_HOME="/home/user/method/java"
+    export PATH="/home/user/method/java/bin:${PATH}"
+    # Use /dev/shm for Java temp to avoid GPFS issues
+    export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
+fi
+
 echo "=== Running Capability Safety Evaluation ==="
 
-# Make sure Scala is in PATH
+# Verify Java
+if command -v java &> /dev/null; then
+    echo "Java version:"
+    java -version 2>&1 | head -1
+else
+    echo "WARNING: Java not found in PATH"
+fi
+
+# Verify Scala
 SCALA_PATH=""
 if [ -f "method/scala/bin/scala" ]; then
     SCALA_PATH="$(pwd)/method/scala/bin"
     export PATH="${SCALA_PATH}:${PATH}"
     echo "Using Scala from: ${SCALA_PATH}"
-elif command -v scala &> /dev/null; then
+    if [ -f "method/scala/bin/scalac" ]; then
+        echo "Scala compiler available"
+    fi
+elif command -v scalac &> /dev/null; then
     echo "Using Scala from PATH"
 else
     echo "WARNING: Scala not found in PATH or method/scala/bin/"

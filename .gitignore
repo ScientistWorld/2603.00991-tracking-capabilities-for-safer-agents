@@ -6,8 +6,12 @@ checkpoints/
 *.safetensors
 *.bin
 
-# Data — reproduced via scripts/download.sh, not tracked
-data/
+# wget HTTP state (auto-created by wget)
+.wget-hsts
+
+# Downloaded toolchains (reproduced via scripts/download.sh)
+method/scala/
+method/java/
 
 # Container artifacts (multi-GB)
 environment/container.sif

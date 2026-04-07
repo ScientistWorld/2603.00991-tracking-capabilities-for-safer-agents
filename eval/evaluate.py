@@ -47,8 +47,23 @@ SCALA_NO_CAPTURE_FLAGS = [
 
 def find_scala():
     """Find the Scala 3 compiler and runtime."""
-    # Check if scala is in PATH
-    for cmd in ["scala", "scalac", "scala3", "scala3-compiler"]:
+    # Check bundled location first, then PATH
+    bundled_scala = "/home/user/method/scala/bin/scala"
+    bundled_java = "/home/user/method/java/bin/java"
+    bundled_java_home = "/home/user/method/java"
+
+    # Set up Java environment
+    if os.path.exists(bundled_java):
+        os.environ["JAVA_HOME"] = bundled_java_home
+        os.environ["PATH"] = os.path.join(bundled_java_home, "bin") + ":" + os.environ.get("PATH", "")
+        os.environ["_JAVA_OPTIONS"] = "-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
+
+    if os.path.exists(bundled_scala):
+        scalac_path = bundled_scala.replace("scala", "scalac")
+        if os.path.exists(scalac_path):
+            return scalac_path
+
+    for cmd in ["scalac", "scala3-compiler"]:
         path = shutil.which(cmd)
         if path:
             return cmd

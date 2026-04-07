@@ -8,8 +8,9 @@
 #
 # The script:
 # 1. Downloads Scala 3 (with capture checking) if not present
-# 2. Runs the evaluation
-# 3. Writes scores to scoring/scores.json
+# 2. Downloads/installs Java 17 if not present
+# 3. Runs the evaluation
+# 4. Writes scores to scoring/scores.json
 
 set -e
 cd /home/user
@@ -17,6 +18,8 @@ cd /home/user
 echo "=== Starting Capability Safety Evaluation ==="
 echo "Date: $(date)"
 echo "Working directory: $(pwd)"
+echo "Disk space:"
+df -h /home/user/ | tail -1
 
 # Download Scala if needed (compute nodes have internet)
 if [ ! -f "method/scala/bin/scala" ]; then
@@ -26,19 +29,19 @@ else
     echo "Scala already available at method/scala/"
 fi
 
-# Add Scala to PATH
-export PATH="$(pwd)/method/scala/bin:${PATH}"
-
-# Verify Scala
-echo ""
-echo "=== Verifying Scala Installation ==="
-if [ -f "method/scala/bin/scala" ]; then
-    method/scala/bin/scala -version 2>&1 | head -3
-    method/scala/bin/scalac -version 2>&1 | head -3
+# Check for Java - prefer our bundled JDK, fall back to system
+if [ -f "method/java/bin/java" ]; then
+    export JAVA_HOME="/home/user/method/java"
+    export PATH="/home/user/method/java/bin:${PATH}"
+    echo "Using bundled Java from: ${JAVA_HOME}"
 else
-    echo "ERROR: Scala binary not found!"
-    exit 1
+    echo "Using system Java"
 fi
+
+# Set Java temp dir to /dev/shm (available on compute nodes)
+# This is needed because /home/user is a GPFS mount with slow metadata
+# and limited temp space for JVM operations
+export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true -Djdk.io.usePlatformPipe=false"
 
 # Verify Java
 echo ""

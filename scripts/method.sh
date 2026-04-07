@@ -18,6 +18,13 @@
 set -e
 cd /home/user
 
+# Set up Java environment
+if [ -f "/home/user/method/java/bin/java" ]; then
+    export JAVA_HOME="/home/user/method/java"
+    export PATH="/home/user/method/java/bin:${PATH}"
+    export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
+fi
+
 echo "=== Running Capability-Safe Method ==="
 
 # Make sure Scala is in PATH

@@ -5,8 +5,8 @@
 # the Scala 3 compiler with capture checking, and the "model" is the
 # capability-safe library patterns.
 #
-# Estimated total download size: ~150MB (Scala 3 distribution)
-# Estimated disk usage after extraction: ~500MB
+# Estimated total download size: ~210MB (Scala 3 ~165MB + JDK 17 ~45MB)
+# Estimated disk usage after extraction: ~700MB
 #
 # Run on a node with internet access BEFORE building the container
 # or submitting compute jobs.
@@ -18,7 +18,13 @@ WORKSPACE=$(pwd)
 SCALA_VERSION="3.8.3"
 SCALA_DIR="${WORKSPACE}/method/scala"
 SCALA_URL="https://github.com/scala/scala3/releases/download/${SCALA_VERSION}/scala3-${SCALA_VERSION}.tar.gz"
-SCALA_TARBALL="/tmp/scala3-${SCALA_VERSION}.tar.gz"
+SCALA_TARBALL="${WORKSPACE}/scala3-${SCALA_VERSION}.tar.gz"
+
+# Java 17: Use bundled Adoptium JDK (no system package manager needed)
+JAVA_DIR="${WORKSPACE}/method/java"
+JAVA_TARBALL="${WORKSPACE}/jdk17.tar.gz"
+JAVA_VERSION_URL="17.0.13+11"
+JAVA_DOWNLOAD_URL="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-${JAVA_VERSION_URL}/OpenJDK17U-jre_x64_linux_hotspot_${JAVA_VERSION_URL}.tar.gz"
 
 echo "=== Downloading Scala 3 ${SCALA_VERSION} ==="
 echo "Workspace: ${WORKSPACE}"
@@ -46,18 +52,33 @@ else
     echo "Scala 3 ${SCALA_VERSION} installed to ${SCALA_DIR}"
 fi
 
-# Check if Java is available
-if ! command -v java &> /dev/null; then
-    echo "WARNING: Java not found. Installing OpenJDK 17..."
-    if command -v apt-get &> /dev/null; then
-        apt-get update -qq && apt-get install -y -qq openjdk-17-jdk-headless
-    elif command -v yum &> /dev/null; then
-        yum install -y java-17-openjdk-headless
+# Java 17: Install bundled Adoptium JDK if not present
+if [ ! -f "${JAVA_DIR}/bin/java" ]; then
+    echo "=== Installing Adoptium JDK 17 ==="
+    mkdir -p "${JAVA_DIR}"
+    if [ ! -f "${JAVA_TARBALL}" ]; then
+        echo "Downloading JDK from ${JAVA_DOWNLOAD_URL}..."
+        curl -fSL "${JAVA_DOWNLOAD_URL}" -o "${JAVA_TARBALL}"
     else
-        echo "ERROR: Cannot install Java - no package manager found"
-        echo "Java is required for Scala 3"
-        exit 1
+        echo "JDK tarball already present at ${JAVA_TARBALL}"
     fi
+    echo "Extracting JDK..."
+    tar -xzf "${JAVA_TARBALL}" -C "${JAVA_DIR}" --strip-components=1
+    rm -f "${JAVA_TARBALL}"
+    echo "Adoptium JDK 17 installed to ${JAVA_DIR}"
+else
+    echo "JDK already available at ${JAVA_DIR}"
+fi
+
+# Check if Java is available (prefer bundled, fall back to system)
+if [ -f "${JAVA_DIR}/bin/java" ]; then
+    export JAVA_HOME="${JAVA_DIR}"
+    export PATH="${JAVA_DIR}/bin:${PATH}"
+    echo "Using bundled Java from: ${JAVA_HOME}"
+elif command -v java &> /dev/null; then
+    echo "Using system Java"
+else
+    echo "WARNING: Java not found. This may cause Scala to fail."
 fi
 
 JAVA_VERSION=$(java -version 2>&1 | head -1)
