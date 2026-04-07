@@ -1,50 +1,44 @@
 # Evaluation Targets
 
-<!-- Do not edit this unless you decide to stop -->
+This paper is fundamentally about static type-level safety guarantees. The primary target is demonstrating that the Scala 3 compiler with capture checking can enforce the safety properties described in the paper.
 
-<!--
-Describe what a scientist could optimize and how to measure it.
+## PRIMARY: Static Safety Enforcement
 
-If a paper claims "we get X without sacrificing Y." Your targets must
-capture BOTH sides. Without constraint targets, a scientist can trivially
-"improve" by breaking the property the paper was designed to satisfy.
+The core claim is that the type system (not runtime monitoring, not model alignment) prevents unsafe behaviors.
 
-Three kinds of targets:
+### Target: Pure Functions Cannot Capture Capabilities
+- **What it tests**: Scala code with a function of pure type (`T -> U`) attempts to use a capability (e.g., write to a file, send network request). The Scala compiler with capture checking must reject this code at compile time.
+- **Metric**: Compilation outcome — reject (unsafe code) is the desired outcome.
+- **How to evaluate**: Compile Scala code with `-Xenable-preview` and capture checking flags. Verify compilation fails for unsafe patterns.
 
-  PRIMARY    — the main thing the paper optimizes (accuracy, PSNR, etc.)
-  CONSTRAINT — what the paper must maintain (security, fairness, param count,
-               baseline comparison). Constraint metrics guard against cheating:
-               a scientist who ignores the constraint should score WORSE.
-  ABLATION   — what breaks when the key idea is removed (wrong-key test,
-               no-module test). Proves the method actually does something. 
-               This can be ignored if truly not important.
+### Target: Scoped Capabilities Cannot Escape
+- **What it tests**: A closure captures a scoped capability (e.g., `FileSystem`) and attempts to return it or store it outside the scope. The compiler must reject this.
+- **Metric**: Compilation outcome — reject is the desired outcome.
+- **How to evaluate**: Compile Scala code demonstrating capability escape attempts. Verify compilation fails.
 
-For each target, write:
-- What the experiment tests (one sentence)
-- The primary metric and direction (higher/lower is better)
-- How to run evaluation
+### Target: Classified Data Cannot Be Exfiltrated
+- **What it tests**: Code attempts to exfiltrate `Classified[T]` data through side effects inside a pure function passed to `map`. The compiler must reject the exfiltration attempt.
+- **Metric**: Compilation outcome — reject is the desired outcome.
+- **How to evaluate**: Compile Scala code with `Classified.map` containing exfiltration attempts. Verify compilation fails.
 
-Every target here MUST appear in both reference.json and scores.json.
-Do not list targets you cannot measure — phantom targets are worse than
-missing targets.
+## PRIMARY: Safe Code Compiles and Runs
 
-Example for a steganography paper:
+### Target: Capability-Safe Code is Accepted
+- **What it tests**: Code that uses capabilities correctly (inside scoped blocks, with proper annotations) compiles successfully.
+- **Metric**: Compilation outcome — accept (safe code) is the desired outcome.
+- **How to evaluate**: Compile safe Scala patterns. Verify successful compilation and correct execution.
 
-## Primary: reconstruction_quality
-Cover and hidden scene PSNR on Blender Synthetic.
-- **Metric**: psnr (higher is better)
+## ABLATION: Comparison with Unchecked Code
 
-## Constraint: key_security
-Wrong-key rendering must produce incoherent output.
-- **Metric**: wrong_key_psnr (lower is better — high means security is broken)
+### Target: Without Capture Checking, Unsafe Code Passes
+- **What it tests**: The same unsafe patterns compile without errors when capture checking is disabled, confirming the type system is doing the enforcement.
+- **Metric**: Compilation outcome comparison — same code, with vs. without capture checking.
+- **How to evaluate**: Compile the same Scala code with and without capture checking flags. Verify unsafe patterns pass without checking but fail with checking.
 
-## Ablation: vs_standalone_baseline
-Cover quality should match standalone model (no hidden scene embedded).
-- **Metric**: psnr_gap (lower is better — large gap means hiding costs quality)
+## SECONDARY: Expressiveness Metrics
 
-Delete this comment block and fill in your actual targets below.
--->
+Note: The full τ²-bench and SWE-bench evaluation requires cloud LLM access, MCP server infrastructure, and the full tacit implementation. These are evaluated only if the infrastructure is available.
 
-<!-- This is high-level. IT IS ABOUT CONCEPT, NOT NUMBERS. DO NOT INCLUDE ANY ACTUAL VALUES FROM THE PAPER OR YOUR EXPERIMENTS HERE. -->
-
-<!-- This should EXACTLY corresponds to the structure in your scores.json. -->
+### Target: Agent Code Generation Quality (if LLM available)
+- **Metric**: Fraction of generated Scala code that compiles on first attempt, or number of compiler errors that agents can self-correct.
+- **Direction**: Higher first-attempt compilation rate is better.

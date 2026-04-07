@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
-gpus: 1
+action: submit
+gpus: 0
 test: false
-milestone: none
-notes: ""
+milestone: method_runs
+notes: "Download Scala 3, run capability-safety evaluation harness. Tests that Scala 3 with capture checking rejects unsafe patterns and accepts safe patterns."
