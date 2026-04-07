@@ -1,0 +1,107 @@
+{
+  "paper": {
+    "arxiv_id": "2603.00991",
+    "title": "Tracking Capabilities for Safer Agents",
+    "date": "",
+    "topics": [
+      "paper-type-metric-method",
+      "domain-security",
+      "area-llm-security",
+      "category-safety",
+      "method-capability-tracking",
+      "secondary-domain-nlp",
+      "secondary-area-llm-agent",
+      "secondary-category-agent",
+      "secondary-method-capability-tracking",
+      "selection-category-safety-security"
+    ]
+  },
+  "reproduction": {
+    "milestone": "method_runs",
+    "status": "done",
+    "error": null,
+    "scaffold": "claude-code",
+    "model": "MiniMax-M2.7",
+    "profile": "minimax-medium",
+    "effort": "medium",
+    "gpu_hours_used": 0.0,
+    "current_iteration_gpu_budget": 80,
+    "current_iteration_gpu_hours_used": 0.0,
+    "total_gpu_hours_used": 0.0,
+    "gpu_budget": 80,
+    "duration_sec": 9755.3,
+    "cost_usd": 8.175,
+    "input_tokens": 38347,
+    "output_tokens": 1171,
+    "cached_input_tokens": 279611,
+    "cache_creation_tokens": 0,
+    "reasoning_tokens": null,
+    "total_input_tokens": 317958,
+    "num_turns": 8,
+    "duration_api_ms": 4613275,
+    "num_runs": 1,
+    "iteration_count": 0,
+    "workflow": "standard",
+    "workflow_step": 0,
+    "total_gpu_jobs": 0,
+    "time_breakdown": {
+      "working": 8967.496118068695,
+      "waiting": 8.890072584152222
+    }
+  },
+  "agents": [
+    {
+      "scaffold": "claude-code",
+      "model": "MiniMax-M2.7",
+      "profile": "minimax-medium",
+      "effort": "medium",
+      "role": "reproducer",
+      "is_iteration": false,
+      "iteration": 1,
+      "workflow": "standard",
+      "workflow_step": 0,
+      "started_at": 1775530503.1684105,
+      "finished_at": 1775540258.4191685,
+      "status": "done",
+      "error": null,
+      "milestone": "method_runs",
+      "gpu_budget": 80,
+      "gpu_hours_used": 0.0,
+      "total_gpu_hours_used": 0.0,
+      "time_breakdown": {
+        "working": 8967.496118068695,
+        "waiting": 8.890072584152222
+      },
+      "cost_usd": 8.1752945,
+      "input_tokens": 38347,
+      "output_tokens": 1171,
+      "cached_input_tokens": 279611,
+      "cache_creation_tokens": 0,
+      "reasoning_tokens": null,
+      "total_input_tokens": 317958,
+      "num_turns": 8,
+      "duration_api_ms": 4613275,
+      "tool_uses": {
+        "Bash": 63,
+        "Read": 29,
+        "Edit": 19,
+        "TaskOutput": 3,
+        "TaskStop": 1,
+        "Write": 3
+      },
+      "gpu_jobs": [],
+      "progress_log": "### [2026-04-04] - method_runs\n- Implemented capability-safe Scala patterns from the paper (Classified[T], FileSystem, requestFileSystem, pure function types `->` vs effectful `=>`)\n- Created evaluation harness (eval/evaluate.py) testing: safe patterns compile, unsafe patterns rejected with capture checking, type system enforcement proven via comparison\n- Written all briefing documents (overview, problem, method, evaluation)\n- Written scoring files (reference.json, TARGETS.md, CONSTRAINTS.md, DIRECTION.md)\n- Created shell scripts: download.sh, evaluate.sh, reproduce.sh, method.sh, baseline.sh, run.sh\n- Updated container definition for Scala 3 + Java 17 environment\n- Workspace prepared for job submission to validate the implementation\n\n### [2026-04-04] - none\n- Read the paper thoroughly, identified key components\n- Searched for tacit codebase repository (not publicly available)\n- Identified that this is a PL/security paper requiring Scala 3 with capture checking\n- Analyzed evaluation strategy: focus on static type safety (RQ1) rather than full agent benchmarks (RQ2 requires cloud LLMs and MCP infrastructure not available)"
+    }
+  ],
+  "components": {
+    "has_container": true,
+    "has_method_code": true,
+    "has_evaluation": true,
+    "has_download_script": true,
+    "has_reproduce_script": true,
+    "has_method_script": true,
+    "has_baseline": true,
+    "has_reference": true,
+    "has_data": true
+  }
+}

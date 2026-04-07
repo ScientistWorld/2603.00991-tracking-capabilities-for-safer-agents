@@ -8,8 +8,8 @@
 # Estimated total download size: ~210MB (Scala 3 ~165MB + JDK 17 ~45MB)
 # Estimated disk usage after extraction: ~700MB
 #
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
+# Run on a node with internet access to pre-bundle Scala + Java in workspace.
+# These are then used by compute nodes (no internet required on compute).
 
 set -e
 cd "$(dirname "$0")/.."
