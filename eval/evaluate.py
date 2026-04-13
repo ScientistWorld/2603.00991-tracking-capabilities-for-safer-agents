@@ -60,23 +60,25 @@ def find_scala():
 
 def compile_code(sources, output_dir, extra_flags=None, timeout=120):
     """Compile Scala code with given flags. Returns (success, stdout, stderr)."""
-    # Use direct path to scalac
     scalac_path = "/home/user/method/scala/bin/scalac"
     if not os.path.exists(scalac_path):
         return False, "", "Scala compiler not found at /home/user/method/scala/bin/scalac"
 
     flags = extra_flags or []
     cmd = [scalac_path, *flags, "-d", output_dir, *sources]
+
+    # Set up environment: preserve existing env, add Java paths
+    existing_path = os.environ.get("PATH", "")
+    new_path = "/home/user/method/java/bin:" + existing_path
+    new_env = dict(os.environ)
+    new_env["JAVA_HOME"] = "/home/user/method/java"
+    new_env["PATH"] = new_path
+    new_env["_JAVA_OPTIONS"] = "-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
+
     try:
-        env = {
-            **os.environ,
-            "JAVA_HOME": "/home/user/method/java",
-            "PATH": "/home/user/method/java/bin:" + os.environ.get("PATH", ""),
-            "_JAVA_OPTIONS": "-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
-        }
         result = subprocess.run(
             cmd, capture_output=True, text=True, timeout=timeout,
-            cwd=str(WORKSPACE), env=env
+            cwd=str(WORKSPACE), env=new_env
         )
         return result.returncode == 0, result.stdout, result.stderr
     except subprocess.TimeoutExpired:
@@ -94,17 +96,19 @@ def run_scala_class(class_name, timeout=30):
     scala_lib = "/home/user/method/scala/maven2/org/scala-lang/scala-library/3.8.3/scala-library-3.8.3.jar"
     classpath = f"/dev/shm:{scala_lib}"
 
-    env = {
-        **os.environ,
-        "JAVA_HOME": java_home,
-        "PATH": os.path.join(java_home, "bin") + ":" + os.environ.get("PATH", ""),
-        "_JAVA_OPTIONS": "-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
-    }
+    # Set up env: keep existing PATH but prepend Java, add our Java options
+    existing_path = os.environ.get("PATH", "")
+    new_path = os.path.join(java_home, "bin") + ":" + existing_path
+    new_env = dict(os.environ)
+    new_env["JAVA_HOME"] = java_home
+    new_env["PATH"] = new_path
+    new_env["_JAVA_OPTIONS"] = "-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
 
     try:
         result = subprocess.run(
             [java_cmd, "-cp", classpath, class_name],
-            capture_output=True, text=True, timeout=timeout, env=env
+            capture_output=True, text=True, timeout=timeout, env=new_env,
+            cwd="/dev/shm"
         )
         return result.returncode == 0, result.stdout, result.stderr
     except Exception as e:
