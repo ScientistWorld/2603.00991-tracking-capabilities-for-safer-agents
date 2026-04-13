@@ -15,10 +15,12 @@
 - Job submitted to validate full evaluation pipeline
 
 ### [2026-04-13] - core_claim (in progress)
-- First job run: safe_patterns_compile=1.0, scoped_escape_rejected=1.0, type_system_proof=1.0. safe_patterns_execute=0.0 (ClassNotFoundException).
-- Root cause: run_scala_class used env={**os.environ,...} which lost PATH on compute node, and cwd was not set.
-- Fix: use dict(os.environ) + cwd="/dev/shm" in subprocess calls.
-- Re-submitting with fix.
+- Job 1 (rc=1): safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=0.0, type_system_proof=1.0. ClassNotFoundException.
+- Root cause: compile to tmpdir but run from /dev/shm; scala lib path was hardcoded.
+- Fix 1: compile to /dev/shm, not tmpdir — classes accessible for running
+- Fix 2: run_scala_class checks multiple scala lib paths at runtime
+- Fix 3: removed broken indentation in test_safe_patterns_run
+- Job 2 submitted with all fixes. Expecting full validation.
 
 ### [2026-04-04] - none
 - Read the paper thoroughly, identified key components
