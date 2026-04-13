@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: method_runs
-notes: "CPU job: Run capability-safety evaluation. Scala 3.8.3 capture checking prevents scoped capability escape (FileSystem^). Safe patterns compile and run."
+notes: "Fixed container.def: removed %files section (workspace bind-mounted by scheduler) and removed redundant PATH/JAVA settings. Simpler def with just apt-get for Python. Should build now."
