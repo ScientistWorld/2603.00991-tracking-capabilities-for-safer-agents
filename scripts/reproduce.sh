@@ -17,16 +17,19 @@ echo "CAPABILITY-SAFE SCALA REPRODUCTION"
 echo "Paper: Tracking Capabilities for Safer Agents"
 echo "=========================================="
 
-echo ""
-echo "=== Step 1: Downloading dependencies ==="
-bash scripts/download.sh
+# Verify Scala is available (it should already be downloaded)
+if [ ! -f "method/scala/bin/scalac" ]; then
+    echo ""
+    echo "=== Downloading dependencies ==="
+    bash scripts/download.sh
+fi
 
 echo ""
-echo "=== Step 2: Running evaluation ==="
+echo "=== Running evaluation ==="
 bash scripts/evaluate.sh
 
 echo ""
-echo "=== Step 3: Verification ==="
+echo "=== Verification ==="
 if [ -f scoring/scores.json ]; then
     echo "scores.json exists:"
     cat scoring/scores.json

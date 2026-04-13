@@ -7,10 +7,9 @@
 #   - No internet needed (Scala + Java pre-bundled in workspace)
 #
 # The script:
-# 1. Downloads Scala 3 (with capture checking) if not present
-# 2. Downloads/installs Java 17 if not present
-# 3. Runs the evaluation
-# 4. Writes scores to scoring/scores.json
+# 1. Verifies Scala and Java are available
+# 2. Runs the evaluation (compile-time capture checking + execution tests)
+# 3. Writes scores to scoring/scores.json
 
 set -e
 cd /home/user
@@ -18,10 +17,8 @@ cd /home/user
 echo "=== Starting Capability Safety Evaluation ==="
 echo "Date: $(date)"
 echo "Working directory: $(pwd)"
-echo "Disk space:"
-df -h /home/user/ | tail -1
 
-# Scala and Java are pre-bundled in the workspace (downloaded on login node)
+# Scala and Java are pre-bundled in the workspace
 if [ ! -f "method/scala/bin/scala" ] || [ ! -f "method/java/bin/java" ]; then
     echo "Scala or Java not found, downloading..."
     bash scripts/download.sh
@@ -29,48 +26,25 @@ else
     echo "Scala and Java already available in workspace"
 fi
 
-# Check for Java - prefer our bundled JDK, fall back to system
+# Set up Java environment
 if [ -f "method/java/bin/java" ]; then
     export JAVA_HOME="/home/user/method/java"
     export PATH="/home/user/method/java/bin:${PATH}"
+    export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
     echo "Using bundled Java from: ${JAVA_HOME}"
-else
-    echo "Using system Java"
 fi
-
-# Set Java temp dir to /dev/shm (available on compute nodes)
-# This is needed because /home/user is a GPFS mount with slow metadata
-# and limited temp space for JVM operations
-export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true -Djdk.io.usePlatformPipe=false"
 
 # Verify Java
 echo ""
 echo "=== Verifying Java ==="
 java -version 2>&1 | head -3
 
-# Check capture checking support
-echo ""
-echo "=== Checking Capture Checking Support ==="
-# Try different flag combinations to find one that works
-CAPTURE_FLAGS=""
-for flags in "-Xcapture-check" "-Xexperimental:capture-checking" "-Xcapture-check -language:experimental.captureChecking" ""; do
-    echo "Testing flags: $flags"
-    TMPFILE="/dev/shm/scala_test_$$.scala"
-    echo 'import language.experimental.captureChecking' > "$TMPFILE"
-    if method/scala/bin/scalac $flags -d /dev/shm "$TMPFILE" 2>/dev/null; then
-        CAPTURE_FLAGS="$flags"
-        echo "  OK - flags work: $flags"
-        rm -f "$TMPFILE" /dev/shm/*.class 2>/dev/null || true
-        break
-    else
-        echo "  FAILED"
-        rm -f "$TMPFILE" 2>/dev/null || true
-    fi
-done
-
-if [ -z "$CAPTURE_FLAGS" ]; then
-    echo "WARNING: Capture checking flags did not work, trying without flags"
-    CAPTURE_FLAGS=""
+# Verify Scala
+if [ -f "method/scala/bin/scala" ]; then
+    echo ""
+    echo "=== Verifying Scala ==="
+    method/scala/bin/scala -version 2>&1 | head -3
+    method/scala/bin/scalac -version 2>&1 | head -3
 fi
 
 # Run the reproduction
@@ -85,8 +59,6 @@ if [ -f scoring/scores.json ]; then
     cat scoring/scores.json
 else
     echo "scores.json not found!"
-    echo "eval_results.json:"
-    cat eval_results.json 2>/dev/null || echo "eval_results.json not found either"
 fi
 
 echo ""

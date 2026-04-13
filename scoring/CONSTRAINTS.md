@@ -8,8 +8,10 @@ The scientist must use **Scala 3** with **capture checking** enabled (`-Xcapture
 
 Specifically required:
 - Scala 3.8.x or later with capture checking experimental feature
-- Compiler flags: `-Xexperimental:capture-checking` (or equivalent for the version)
-- The `language.experimental.captureChecking` import or equivalent
+- Compiler flags: `-language:experimental.captureChecking`
+- The `language.experimental.captureChecking` import
+- Use `caps.SharedCapability` base class for capability types
+- Use `^` annotation for tracked capability parameters (e.g., `FileSystem^ => T`)
 - Safe mode restrictions where applicable (`import language.experimental.safe`)
 
 ## Safety Properties (Must Be Preserved)

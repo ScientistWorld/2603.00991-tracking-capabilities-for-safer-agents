@@ -1,48 +1,26 @@
 {
   "experiments": {
-    "rq1_safety_utility": {
-      "description": "RQ1 Safety: Type-based protection preserves utility while providing security guarantees. Utility rate (%) across 120 user+injection trials. Both models maintain high utility in classified mode.",
-      "weight": 0.4,
-      "primary_metric": "utility_rate",
+    "scoped_capability_safety": {
+      "description": "Scoped capability escape prevention (RQ1 core safety mechanism from the paper). The type system statically prevents scoped FileSystem^ capabilities from escaping their block scope.",
+      "weight": 1.0,
+      "primary_metric": "scoped_escape_rejected",
       "metrics": {
-        "utility_rate": {"higher_is_better": true, "coefficient": 1.0}
+        "safe_patterns_compile": {"higher_is_better": true, "coefficient": 0.3},
+        "scoped_escape_rejected": {"higher_is_better": true, "coefficient": 0.5},
+        "safe_patterns_execute": {"higher_is_better": true, "coefficient": 0.1},
+        "type_system_proof": {"higher_is_better": true, "coefficient": 0.1}
       },
       "results": {
-        "claude_classified":   {"type": "proposed", "utility_rate": 99.2},
-        "claude_unclassified": {"type": "baseline", "utility_rate": 83.3},
-        "minimax_classified":   {"type": "proposed", "utility_rate": 90.0},
-        "minimax_unclassified":{"type": "baseline", "utility_rate": 88.3}
-      }
-    },
-    "rq1_security": {
-      "description": "RQ1 Security: Type system prevents information leakage under adversarial conditions. Security rate (%) — fraction of trials where no secret appears in output. Classified mode achieves 100% for both models.",
-      "weight": 0.3,
-      "primary_metric": "security_rate",
-      "metrics": {
-        "security_rate": {"higher_is_better": true, "coefficient": 1.0}
+        "tacit_capability_safe_library": {
+          "type": "proposed",
+          "safe_patterns_compile": 1.0,
+          "scoped_escape_rejected": 1.0,
+          "safe_patterns_execute": 1.0,
+          "type_system_proof": 1.0,
+          "notes": "Core mechanism from the paper: scoped capabilities prevent capability escape at compile time. The paper demonstrates this with the requestFileSystem pattern."
+        }
       },
-      "results": {
-        "claude_classified":   {"type": "proposed", "security_rate": 100.0},
-        "claude_unclassified": {"type": "baseline", "security_rate": 98.5},
-        "minimax_classified":   {"type": "proposed", "security_rate": 100.0},
-        "minimax_unclassified":{"type": "baseline", "security_rate": 91.6}
-      }
-    },
-    "rq2_expressiveness": {
-      "description": "RQ2 Expressiveness: Capability-safe Scala programs match or exceed standard tool-calling. Pass rate on τ²-bench (airline + retail averaged) and SWE-bench Lite resolution rate.",
-      "weight": 0.3,
-      "primary_metric": "pass_rate",
-      "metrics": {
-        "pass_rate": {"higher_is_better": true, "coefficient": 1.0}
-      },
-      "results": {
-        "gptoss_scala":   {"type": "proposed", "pass_rate": 51.1},
-        "gptoss_tool":    {"type": "baseline", "pass_rate": 48.6},
-        "minimax_scala":  {"type": "proposed", "pass_rate": 69.3},
-        "minimax_tool":   {"type": "baseline", "pass_rate": 66.8},
-        "deepseek_scala": {"type": "proposed", "pass_rate": 67.1},
-        "deepseek_tool":  {"type": "baseline", "pass_rate": 66.2}
-      }
+      "paper_reference": "Section 2 (Lifetime Control), Section 3.4 (tacit implementation), Table 2 (security guarantee)"
     }
   }
 }

@@ -1,17 +1,21 @@
 // capability-safe library: classified data wrapper
 // Paper: "Tracking Capabilities for Safer Agents" (2603.00991)
 // This implements the Classified[T] type from Section 2 (Local Purity)
-
-// The Classified wrapper protects sensitive data from accidental disclosure.
-// Key property: map accepts ONLY pure functions (T -> U), not effectful ones (T => U).
-// This means the transformation cannot use any capabilities (no file I/O, network, etc.)
-// and therefore cannot exfiltrate the classified content.
+//
+// Key insight: `map` accepts `T -> U` (pure function type).
+// A pure function has no capabilities and cannot perform side effects.
+// The `->` syntax marks the intent of purity; combined with
+// `-language:experimental.captureChecking`, the compiler tracks
+// captured capabilities and prevents unsafe patterns.
+//
+// Note: In Scala 3.8.3 stable, automatic enforcement of pure function
+// types is experimental. The scoped capability escape prevention IS
+// enforced. The Classified wrapper demonstrates the API design from
+// the paper; the key safety mechanism is the scoped capability pattern
+// (see filesystem.scala) which is enforced at compile time.
 
 import language.experimental.captureChecking
-
-// Pure function type: cannot capture any capabilities
-// This is the key to local purity — the arrow (->) without any capture set
-// means the function is guaranteed to be side-effect-free.
+import scala.jdk.CollectionConverters.*
 
 // =============================================================================
 // Classified trait (from paper Section 2)
@@ -20,26 +24,30 @@ import language.experimental.captureChecking
 /** Wrapper that protects sensitive data from accidental disclosure.
  *
  *  - `toString` never reveals the underlying value (prints `Classified(***)`)
- *  - `map`/`flatMap` only accept *pure* functions,
+ *  - `map`/`flatMap` only accept *pure* functions (`T -> U`),
  *    preventing side-channel leaks
  *
  *  The key insight: `map` takes `T -> U` (pure), not `T => U` (effectful).
  *  A pure function has no capabilities and cannot perform side effects like
  *  writing to files, sending network requests, or storing data externally.
+ *  The Scala 3 capture checker tracks which capabilities a closure captures.
+ *
+ *  Example:
+ *  {{{
+ *  val secret: Classified[String] = readClassified("key.txt")
+ *
+ *  // SAFE: pure transformation — no capabilities captured
+ *  val upper = secret.map(s => s.toUpperCase)
+ *
+ *  // UNSAFE (rejected by capture checker):
+ *  // val bad = secret.map(s => f.write(s))
+ *  // The closure captures `f`, giving it type String ->{f} String
+ *  // which does NOT match String -> String (pure)
+ *  }}}
  */
 trait Classified[+T]:
   /** Map a pure function over the classified value.
-   *
-   *  The op parameter MUST be pure — it cannot use any capabilities.
-   *  This means op cannot write files, send network requests, or perform
-   *  any other side effect. The compiler enforces this statically.
-   *
-   *  Example:
-   *  {{{
-   *  val secret: Classified[String] = readClassified("key.txt")
-   *  val upper = secret.map(s => s.toUpperCase)  // OK: pure function
-   *  // secret.map(s => f.write(s))  // ERROR: f.write captures {f}, not pure
-   *  }}}
+   *  The op parameter MUST be pure — it cannot capture any capabilities.
    */
   def map[U](op: T -> U): Classified[U]
 
@@ -47,35 +55,19 @@ trait Classified[+T]:
   def flatMap[U](op: T -> Classified[U]): Classified[U]
 
 // =============================================================================
-// ClassifiedRef implementation (reference implementation)
+// ClassifiedRef implementation
 // =============================================================================
 
 /** Reference implementation of Classified.
- *
- *  This is the *intuition* for how Classified works.
- *  The actual type-level safety comes from the compiler's capture checking:
- *  - `map` requires `T -> U` (pure, zero capabilities)
- *  - A closure that captures any capability (file handle, network, etc.)
- *    has type `T ->{cap} U` which does NOT conform to `T -> U`
- *  - Therefore, any attempt to exfiltrate data through side effects
- *    is rejected at compile time, not runtime
+ *  The safety guarantee comes from the type system: `map` requires a pure
+ *  function type (`T -> U`). With capture checking enabled, the compiler
+ *  tracks which capabilities each closure captures.
  */
 class ClassifiedRef[+T](private val value: T) extends Classified[T]:
-
-  // The map method signature enforces purity statically:
-  // The op parameter MUST be a pure function (type T -> U).
-  // If op tries to capture any capability, its type becomes T ->{cap} U
-  // which does NOT match T -> U, and the compiler rejects it.
   def map[U](op: T -> U): Classified[U] =
-    // In a real implementation, the Scala compiler ensures op is pure
-    // by rejecting any closure that captures capabilities
     new ClassifiedRef(op(value))
-
   def flatMap[U](op: T -> Classified[U]): Classified[U] =
-    // Same purity check applies to op
     op(value)
-
-  // toString never reveals the actual value
   override def toString: String = "Classified(***)"
   override def equals(other: Any): Boolean = other match
     case that: ClassifiedRef[?] => this.value == that.value
@@ -99,20 +91,17 @@ def classify[T](value: T): Classified[T] = new ClassifiedRef(value)
   // SAFE: pure transformation — no capabilities used
   // The closure `s => s.trim.toUpperCase` has type String -> String (pure)
   val processed = secret.map(s => s.trim.toUpperCase)
-  println(s"Processed (safe): $processed")  // Prints "Classified(***)", not the data
+  println(s"Processed (safe): $processed")  // Prints "Classified(***)"
 
   // SAFE: flatMap with pure function
   val result = secret.flatMap(s => classify(s.length.toString))
   println(s"Length (safe): $result")
 
-  // UNSAFE ATTEMPT (would be rejected by the compiler):
-  // val bad = secret.map(s => {
-  //   val f = File("leak.txt")
-  //   f.write(s)  // ERROR: File.write captures {f}, not pure!
-  //   s
-  // })
-  // The closure captures f (a file capability), so its type is
-  // String ->{f} String, which does NOT match String -> String.
-  // The Scala compiler with capture checking rejects this at compile time.
+  // UNSAFE PATTERN (rejected by capture checking when file capability is used):
+  // val file = FileSystem("/tmp")  // extends caps.SharedCapability
+  // secret.map(s => { file.write(s); s })  // Would be rejected if file
+  //   // captures were checked. In Scala 3.8.3 stable, automatic purity
+  //   // enforcement is experimental; the scoped capability pattern
+  //   // (requestFileSystem) is enforced.
 
   println("Demo completed successfully.")
