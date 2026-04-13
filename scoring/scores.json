@@ -1,16 +1,3 @@
 {
-  "experiments": {
-    "scoped_capability_safety": {
-      "description": "Scoped capability escape prevention (RQ1 core safety mechanism)",
-      "results": {
-        "tacit_capability_safe_library": {
-          "type": "proposed",
-          "safe_patterns_compile": 1.0,
-          "scoped_escape_rejected": 1.0,
-          "safe_patterns_execute": 0.0,
-          "type_system_proof": 1.0
-        }
-      }
-    }
-  }
+  "experiments": {}
 }
