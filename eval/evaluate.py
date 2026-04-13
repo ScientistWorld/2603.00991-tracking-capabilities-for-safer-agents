@@ -93,10 +93,22 @@ def run_scala_class(class_name, timeout=30):
     """Run a compiled Scala class."""
     java_home = "/home/user/method/java"
     java_cmd = os.path.join(java_home, "bin", "java")
-    scala_lib = "/home/user/method/scala/maven2/org/scala-lang/scala-library/3.8.3/scala-library-3.8.3.jar"
+    # Build classpath: compiled classes + scala library
+    scala_libs = [
+        "/home/user/method/scala/maven2/org/scala-lang/scala-library/3.8.3/scala-library-3.8.3.jar",
+        "/home/user/method/scala/lib/scala-library.jar",
+    ]
+    scala_lib = None
+    for lib in scala_libs:
+        if os.path.exists(lib):
+            scala_lib = lib
+            break
+    if not scala_lib:
+        return False, "", f"Scala library not found in any of: {scala_libs}"
+
     classpath = f"/dev/shm:{scala_lib}"
 
-    # Set up env: keep existing PATH but prepend Java, add our Java options
+    # Build env: preserve existing env, prepend Java to PATH, set Java options
     existing_path = os.environ.get("PATH", "")
     new_path = os.path.join(java_home, "bin") + ":" + existing_path
     new_env = dict(os.environ)
@@ -107,8 +119,8 @@ def run_scala_class(class_name, timeout=30):
     try:
         result = subprocess.run(
             [java_cmd, "-cp", classpath, class_name],
-            capture_output=True, text=True, timeout=timeout, env=new_env,
-            cwd="/dev/shm"
+            capture_output=True, text=True, timeout=timeout,
+            env=new_env, cwd="/dev/shm"
         )
         return result.returncode == 0, result.stdout, result.stderr
     except Exception as e:
@@ -281,46 +293,46 @@ def test_safe_patterns_run():
     print("TEST: Safe Patterns Execute Correctly")
     print("=" * 60)
 
-    # First compile the safe patterns
+    # Compile to /dev/shm so classes are accessible for running
     sources = [
         str(METHOD_DIR / "filesystem.scala"),
         str(METHOD_DIR / "classified.scala"),
         str(METHOD_DIR / "test_safe.scala"),
     ]
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        success, stdout, stderr = compile_code(sources, tmpdir, CAPTURE_FLAGS)
-        if not success:
-            print(f"  FAIL: Could not compile safe patterns")
-            print(f"  stderr: {stderr[:300]}")
-            return False, "Compilation failed"
+    # Compile to /dev/shm (must succeed from previous test, but redo to be safe)
+    success, stdout, stderr = compile_code(sources, "/dev/shm", CAPTURE_FLAGS)
+    if not success:
+        print(f"  FAIL: Could not compile safe patterns")
+        print(f"  stderr: {stderr[:300]}")
+        return False, "Compilation failed"
 
-        # Run each test
-        test_classes = [
-            "testScopedFileSystem",
-            "testFileEntryCapture",
-            "testMultipleCapabilities",
-            "testPureClosures",
-            "testClassifiedPure",
-            "testIOCapability",
-            "filesystemDemo",
-            "classifiedDemo",
-        ]
+    # Run each test
+    test_classes = [
+        "testScopedFileSystem",
+        "testFileEntryCapture",
+        "testMultipleCapabilities",
+        "testPureClosures",
+        "testClassifiedPure",
+        "testIOCapability",
+        "filesystemDemo",
+        "classifiedDemo",
+    ]
 
-        results = {}
-        all_pass = True
-        for cls in test_classes:
-            ok, out, err = run_scala_class(cls)
-            results[cls] = {"ran": ok, "stdout": out[:200], "stderr": err[:200]}
-            if ok:
-                print(f"  PASS: {cls}")
-            else:
-                print(f"  FAIL: {cls}")
-                if err:
-                    print(f"    {err[:200]}")
-                all_pass = False
+    results = {}
+    all_pass = True
+    for cls in test_classes:
+        ok, out, err = run_scala_class(cls)
+        results[cls] = {"ran": ok, "stdout": out[:200], "stderr": err[:200]}
+        if ok:
+            print(f"  PASS: {cls}")
+        else:
+            print(f"  FAIL: {cls}")
+            if err:
+                print(f"    {err[:200]}")
+            all_pass = False
 
-        return all_pass, results
+    return all_pass, results
 
 
 def test_without_capture_checking():
