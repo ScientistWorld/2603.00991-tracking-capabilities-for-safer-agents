@@ -16,8 +16,7 @@
           "safe_patterns_compile": 1.0,
           "scoped_escape_rejected": 1.0,
           "safe_patterns_execute": 1.0,
-          "type_system_proof": 1.0,
-          "notes": "Core mechanism from the paper: scoped capabilities prevent capability escape at compile time. The paper demonstrates this with the requestFileSystem pattern."
+          "type_system_proof": 1.0
         }
       },
       "paper_reference": "Section 2 (Lifetime Control), Section 3.4 (tacit implementation), Table 2 (security guarantee)"

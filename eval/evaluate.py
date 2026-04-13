@@ -443,7 +443,6 @@ def main():
                 "description": "Scoped capability escape prevention (RQ1 core safety mechanism)",
                 "results": {
                     "tacit_capability_safe_library": {
-                        "type": "proposed",
                         "safe_patterns_compile": compile_score,
                         "scoped_escape_rejected": reject_score,
                         "safe_patterns_execute": run_score,
