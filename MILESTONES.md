@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: done**
 
 ## Progress Log
 
@@ -14,13 +14,10 @@
 - Updated scripts: evaluate.sh, reproduce.sh, run.sh
 - Job submitted to validate full evaluation pipeline
 
-### [2026-04-13] - core_claim (in progress)
-- Job 1 (rc=1): safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=0.0, type_system_proof=1.0. ClassNotFoundException.
-- Root cause: compile to tmpdir but run from /dev/shm; scala lib path was hardcoded.
-- Fix 1: compile to /dev/shm, not tmpdir — classes accessible for running
-- Fix 2: run_scala_class checks multiple scala lib paths at runtime
-- Fix 3: removed broken indentation in test_safe_patterns_run
-- Job 2 submitted with all fixes. Expecting full validation.
+### [2026-04-13] - core_claim (done ✅)
+- Job 37fddeee-764 (rc=0): All 4 metrics validated — safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=1.0, type_system_proof=1.0
+- Job eec13fd3-3a4 (rc=0): Confirmation run — same results. validate.py: All checks passed.
+- Core claim validated: "The Scala 3 type system with capture checking statically prevents scoped capability escape at compile time."
 
 ### [2026-04-04] - none
 - Read the paper thoroughly, identified key components
