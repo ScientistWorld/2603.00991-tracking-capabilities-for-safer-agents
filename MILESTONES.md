@@ -14,6 +14,12 @@
 - Updated scripts: evaluate.sh, reproduce.sh, run.sh
 - Job submitted to validate full evaluation pipeline
 
+### [2026-04-13] - core_claim (in progress)
+- First job run: safe_patterns_compile=1.0, scoped_escape_rejected=1.0, type_system_proof=1.0. safe_patterns_execute=0.0 (ClassNotFoundException).
+- Root cause: run_scala_class used env={**os.environ,...} which lost PATH on compute node, and cwd was not set.
+- Fix: use dict(os.environ) + cwd="/dev/shm" in subprocess calls.
+- Re-submitting with fix.
+
 ### [2026-04-04] - none
 - Read the paper thoroughly, identified key components
 - Searched for tacit codebase repository (not publicly available)

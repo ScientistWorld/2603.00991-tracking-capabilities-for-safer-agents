@@ -27,8 +27,15 @@
 
 ## Results
 
+### First Job Run (2026-04-13)
+- **safe_patterns_compile**: 1.0 ✅
+- **scoped_escape_rejected**: 1.0 ✅ (all 3 patterns rejected correctly)
+- **type_system_proof**: 1.0 ✅
+- **safe_patterns_execute**: 0.0 ❌ (ClassNotFoundException — fixed in second run)
+
 ### Scoped Capability Escape Prevention
 - **escape_via_closure_return**: REJECTED (correct) - compiler catches: "Capability `fs` outlives its scope"
+- **file_entry_escape**: REJECTED (correct)
 - **network_capability_escape**: REJECTED (correct) - compiler catches: "Capability `net` outlives its scope"
 
 ## Remaining

@@ -4,5 +4,5 @@
 action: submit
 gpus: 0
 test: false
-milestone: method_runs
-notes: "Fixed container.def: removed %files section (workspace bind-mounted by scheduler) and removed redundant PATH/JAVA settings. Simpler def with just apt-get for Python. Should build now."
+milestone: core_claim
+notes: "CPU job: Run evaluation with fixed subprocess environment. Safe patterns compile and scoped escape rejected both passed (1.0). Fixed run_scala_class to use dict(os.environ) + cwd=/dev/shm so compiled classes are found. Expecting core_claim validated."
