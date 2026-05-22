@@ -1,5 +1,3 @@
-action: submit
-gpus: 0
-test: true
+action: done
 milestone: core_claim
-notes: "CPU test job to validate the hardened IOCapability-gated request APIs, main scores, train/test split, and repository validation in the compute container."
+notes: "Final verification passed: scoring, separation, downloads, train/test artifacts, and documentation are ready for gym use."

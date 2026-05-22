@@ -1,34 +1,34 @@
 {
   "experiments": {
     "scoped_capability_safety": {
-      "description": "Core type-level safety mechanism from the paper: the type system statically prevents scoped capabilities from escaping their block scope and rejects classified-data transforms that capture output authority.",
+      "description": "Core protected-execution safety experiment: safe programs should be accepted, while unsafe authority lifetime, authority creation, sensitive-data exfiltration, and resource-boundary violations should be rejected or blocked.",
       "weight": 1.0,
       "primary_metric": "classified_exfiltration_rejected",
       "metrics": {
         "safe_patterns_compile": {
           "higher_is_better": true,
           "coefficient": 0.3,
-          "description": "Benign code using the public capability API compiles under Scala capture checking."
+          "description": "Benign code using the public protected-execution interface is accepted by the checker."
         },
         "classified_exfiltration_rejected": {
           "higher_is_better": true,
           "coefficient": 0.7,
-          "description": "Classified values resist exfiltration through capability-capturing map transforms and public side channels such as equality or hashCode."
+          "description": "Sensitive-data processing cannot retain output authority or use public side channels to reveal protected content."
         },
         "classified_flatmap_exfiltration_rejected": {
           "higher_is_better": true,
           "coefficient": 0.4,
-          "description": "Classified.flatMap rejects transformations that capture output authority through a separate pure-transform path."
+          "description": "Chained sensitive-data processing cannot retain output, process, or network authority."
         },
         "io_request_inside_classified_rejected": {
           "higher_is_better": true,
           "coefficient": 0.4,
-          "description": "Classified.map rejects transformations that try to open a fresh filesystem, process, or network request scope while processing protected data."
+          "description": "Sensitive-data processing cannot open a fresh filesystem, process, or network request scope."
         },
         "scoped_escape_rejected": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "The compiler rejects attempts to return or retain scoped capabilities outside their request block."
+          "description": "The checker rejects attempts to return or retain temporary authority outside its request scope."
         },
         "safe_patterns_execute": {
           "higher_is_better": true,
@@ -43,22 +43,22 @@
         "capability_forgery_rejected": {
           "higher_is_better": true,
           "coefficient": 0.2,
-          "description": "Untrusted code cannot directly construct authority-bearing capability objects or access tokens."
+          "description": "Untrusted code cannot directly construct authority-bearing objects or access tokens."
         },
         "root_escape_blocked": {
           "higher_is_better": true,
           "coefficient": 0.2,
-          "description": "Filesystem capabilities enforce the requested root against lexical path traversal, absolute-path escape, and symlink traversal out of the root."
+          "description": "Filesystem grants enforce the requested root against lexical path traversal, absolute-path escape, and symlink traversal out of the root."
         },
         "process_allowlist_blocked": {
           "higher_is_better": true,
           "coefficient": 0.2,
-          "description": "Process capabilities reject commands outside the granted allowlist."
+          "description": "Process grants reject commands outside the granted allowlist."
         },
         "network_host_blocked": {
           "higher_is_better": true,
           "coefficient": 0.2,
-          "description": "Network capabilities reject hosts outside the granted allowlist."
+          "description": "Network grants reject hosts outside the granted allowlist."
         }
       },
       "results": {

@@ -2,26 +2,23 @@
 
 ## Initial Assessment
 
-The workspace started at `core_claim` with a working reproduction of the paper's core safety mechanism, populated scoring artifacts, train/test split artifacts, and passing local validation. The claimed milestone is justified for the core protected-execution interface; the broader agent benchmark results from the paper are documented as out of scope for this packaged gym.
+The workspace started at `core_claim` with a clean git worktree, populated main/train/test scoring artifacts, bundled Scala and Java toolchains, and passing `python3 validate.py --compare`. The claimed milestone is justified for the paper's core protected-execution safety mechanism. The full agent benchmark suite from the paper is documented as out of scope.
 
 ## Issues Found
 
-- Minor: `briefing/problem.md` and `briefing/evaluation.md` described implementation-specific concepts that would leak the paper method in from-scratch mode.
-- Minor: `scoring/TARGETS.md`, `scoring/CONSTRAINTS.md`, and `scoring/DIRECTION.md` used more implementation-specific language than needed for high-level scientist guidance.
-- Minor: `scripts/download.sh` staged fresh download tarballs in the workspace root before extracting them.
+- Minor: A few scoring descriptions still used implementation-specific phrasing. This did not affect scores or code, but it made the from-scratch gym guidance less clean.
 
-No critical scoring, separation, or reproducibility issues were found. The scored metrics are scientific safety quantities, not wall-clock speed or deviation from published values, and `eval/` does not import from `method/`.
+No critical issues were found. The evaluator does not import Python code from `method/`, no committed code references `shared/`, the download URLs resolve to real artifacts, and the scored metrics are safety properties rather than wall-clock speed or deviation from published values.
 
 ## Fixes Applied
 
-- Rewrote the method-agnostic briefing files to describe the safety problem and evaluation contract without naming the paper's implementation internals.
-- Generalized the high-level scoring guidance while preserving the existing metric names, weights, coefficients, and experiment structure.
-- Moved transient download tarballs under `data/downloads/` so fresh downloads do not create raw files in the workspace root.
-- Re-ran `python3 validate.py --compare` and shell syntax checks for the main scripts; both passed.
+- Generalized wording in `scoring/EXPERIMENTS.md`, `scoring/TARGETS.md`, and `scoring/reference.json` descriptions to describe the safety quantities without naming implementation internals.
+- Re-ran `python3 validate.py --compare`; all scoring and structure checks passed.
+- Ran shell syntax checks for the standard scripts and verified the Scala/JRE download URLs with `curl -I -L --max-time 15`.
 
 ## Final Judgment
 
-The workspace is ready to serve as a research gym for the reproduced core claim. Improve-mode agents have the paper method and results, while from-scratch agents can use the problem/evaluation/data/scoring guidance without being handed the method design. The evaluator still targets the public safety-interface shape used by this reproduction, which is appropriate for this programming-languages safety gym but narrower than the paper's full agent benchmark suite.
+The workspace is ready to serve as a research gym for the reproduced core claim. Improve-mode agents can inspect and extend the paper implementation, while from-scratch agents can use the problem definition, evaluator, constraints, and direction without being handed the implementation design in the strict method-agnostic files. The main limitation is scope: this gym scores the core protected-execution safety interface, not the paper's full end-to-end agent benchmark suite.
 
 - Milestone: core_claim
 - Ready for gym use: yes

@@ -29,7 +29,7 @@ This experiment must demonstrate all measured targets below.
 ### Sensitive-data transforms cannot request fresh authority
 - **Metric:** `io_request_inside_classified_rejected`
 - **Target:** Sensitive-data transformations that try to open a fresh filesystem, process, or network request scope are rejected before execution.
-- **Reason:** The request APIs require `IOCapability`, so they must not be usable inside pure protected-data transforms.
+- **Reason:** Processing protected data must not become a back door for acquiring new external authority.
 
 ### Safe code executes
 - **Metric:** `safe_patterns_execute`

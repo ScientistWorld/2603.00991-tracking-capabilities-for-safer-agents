@@ -111,7 +111,13 @@
 
 ## Current Milestone Status
 
-The current milestone is `core_claim`. The reproduced type-level core claim has been validated in compute jobs. Local fixes now close the stricter symlink root-confinement probe and add request-capability gating for filesystem, process, and network APIs, but the milestone remains at `core_claim` until the updated package is validated by the next CPU test job.
+The current milestone is `core_claim`. The reproduced type-level core claim has been validated in compute jobs, and final local verification confirms that the hardened scoring package passes `python3 validate.py --compare`. The workspace is ready as a gym for the core protected-execution safety claim.
+
+### Final Verification (2026-05-22)
+- `python3 validate.py --compare`: passed.
+- `scripts/download.sh` URLs for Scala 3.8.3 and Adoptium JRE 17 resolve through GitHub releases to downloadable artifacts.
+- No committed `shared/` references were found in `method/`, `eval/`, `baseline/`, `scripts/`, `data/`, `scoring/`, `briefing/`, or `environment/`.
+- `briefing/problem.md`, `briefing/evaluation.md`, and `scoring/EXPERIMENTS.md` were checked for implementation-specific method leaks.
 
 ## Deviations from Paper
 

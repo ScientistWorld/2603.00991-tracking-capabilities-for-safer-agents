@@ -39,3 +39,8 @@
 - Hardened the paper's request-capability pattern: filesystem, process, and network request APIs now require `IOCapability`, so they are rejected inside pure `Classified.map` transforms.
 - Added the scored `io_request_inside_classified_rejected` probe to main, train, and held-out test evaluators.
 - Local `scripts/evaluate.sh`, train/test split evaluation, and `python3 validate.py --compare` pass; submitting a CPU test job to validate this hardened package in the compute container.
+
+### [2026-05-22 05:45] - core_claim
+- Final verification found no critical scoring, separation, download, or reproducibility issues.
+- Verified that `python3 validate.py --compare` passes, download URLs resolve successfully, scripts are syntactically valid, and strict method-agnostic files no longer name implementation internals.
+- Keeping the final milestone at `core_claim`: the gym cleanly reproduces and scores the paper's core protected-execution safety claim, while full agent benchmark results remain out of scope.
