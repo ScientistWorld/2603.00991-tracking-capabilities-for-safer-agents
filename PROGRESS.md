@@ -54,6 +54,12 @@
 2. **Security benchmark (RQ1)**: Full AgentDojo-based evaluation requires the tacit MCP server and cloud LLM integration. The type-level safety mechanism is reproduced.
 3. **Pure function enforcement in Classified.map**: In Scala 3.8.3 stable, automatic enforcement of `T -> U` purity is not strong enough to reproduce the paper's full classified-data exfiltration example. The scoped capability escape prevention and request-only authority mechanisms are enforced.
 
+## Current Milestone Status
+
+The current milestone is `method_runs`. `core_claim` remains blocked until the classified-data information-flow claim can be validated: an impure closure passed to `Classified.map` must be rejected by the compiler, not merely documented.
+
+On 2026-05-22 03:08 UTC, plain capture checking accepted a minimal impure `Classified.map` closure, while adding `language.experimental.safe` caused a Scala 3.8.3 compiler crash during capture checking.
+
 ## Deviations from Paper
 
 1. **Pure function enforcement**: The paper shows Classified.map rejecting impure closures. In Scala 3.8.3 stable, this specific enforcement is not reproduced reliably. The scoped capability escape prevention (FileSystem^) and capability-construction boundary are enforced.
