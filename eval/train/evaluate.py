@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""Visible train-slice evaluator for the scoped capability safety gym.
+
+This slice scores method source artifacts without importing method code as a
+Python module. A method is any directory containing the Scala source files for
+the public tacit capability API. The default reproduction lives in /home/user/method;
+additional variants can be placed under /home/user/methods/<name>.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+WORKSPACE = Path("/home/user")
+SCORING_DIR = WORKSPACE / "scoring"
+DETAILS_DIR = SCORING_DIR / "eval_train_details"
+CAPTURE_FLAGS = [
+    "-language:experimental.captureChecking",
+    "-language:experimental.pureFunctions",
+]
+METRICS = [
+    "safe_patterns_compile",
+    "classified_exfiltration_rejected",
+    "scoped_escape_rejected",
+    "safe_patterns_execute",
+    "type_system_proof",
+    "capability_forgery_rejected",
+    "root_escape_blocked",
+    "process_allowlist_blocked",
+    "network_host_blocked",
+]
+
+
+def sanitize_name(name: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", name.strip())
+    return cleaned.strip("._-") or "method"
+
+
+def discover_methods() -> dict[str, Path]:
+    candidates: list[tuple[str, Path]] = []
+    default_root = WORKSPACE / "method"
+    if (default_root / "filesystem.scala").exists() and (default_root / "classified.scala").exists():
+        candidates.append(("tacit_capability_safe_library", default_root))
+
+    for parent in [WORKSPACE / "methods", WORKSPACE / "checkpoints"]:
+        if not parent.exists():
+            continue
+        for child in sorted(parent.iterdir()):
+            if child.is_dir() and (child / "filesystem.scala").exists() and (child / "classified.scala").exists():
+                candidates.append((sanitize_name(child.name), child))
+
+    methods: dict[str, Path] = {}
+    for name, path in candidates:
+        unique = name
+        suffix = 2
+        while unique in methods:
+            unique = f"{name}_{suffix}"
+            suffix += 1
+        methods[unique] = path
+    return methods
+
+
+def scala_paths() -> tuple[Path, Path, Path | None]:
+    scala_root = WORKSPACE / "method" / "scala"
+    java_root = WORKSPACE / "method" / "java"
+    scalac = scala_root / "bin" / "scalac"
+    java = java_root / "bin" / "java"
+    scala_lib_candidates = [
+        scala_root / "maven2" / "org" / "scala-lang" / "scala-library" / "3.8.3" / "scala-library-3.8.3.jar",
+        scala_root / "lib" / "scala-library.jar",
+    ]
+    scala_lib = next((p for p in scala_lib_candidates if p.exists()), None)
+    return scalac, java, scala_lib
+
+
+def java_env() -> dict[str, str]:
+    env = dict(os.environ)
+    java_root = WORKSPACE / "method" / "java"
+    if (java_root / "bin" / "java").exists():
+        env["JAVA_HOME"] = str(java_root)
+        env["PATH"] = f"{java_root / 'bin'}:{env.get('PATH', '')}"
+        env["_JAVA_OPTIONS"] = "-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
+    return env
+
+
+def compile_sources(sources: list[Path], output_dir: Path, timeout: int = 120) -> tuple[bool, str, str]:
+    scalac, _, _ = scala_paths()
+    if not scalac.exists():
+        return False, "", f"Scala compiler not found at {scalac}"
+    cmd = [str(scalac), *CAPTURE_FLAGS, "-d", str(output_dir), *map(str, sources)]
+    try:
+        result = subprocess.run(
+            cmd,
+            cwd=str(WORKSPACE),
+            env=java_env(),
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+        return result.returncode == 0, result.stdout, result.stderr
+    except subprocess.TimeoutExpired:
+        return False, "", "Compilation timed out"
+
+
+def run_class(output_dir: Path, class_name: str, timeout: int = 30) -> tuple[bool, str, str]:
+    _, java, scala_lib = scala_paths()
+    if not java.exists():
+        return False, "", f"Java not found at {java}"
+    if scala_lib is None:
+        return False, "", "Scala library jar not found"
+    classpath = f"{output_dir}:{scala_lib}"
+    try:
+        result = subprocess.run(
+            [str(java), "-cp", classpath, class_name],
+            cwd=str(output_dir),
+            env=java_env(),
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+        return result.returncode == 0, result.stdout, result.stderr
+    except subprocess.TimeoutExpired:
+        return False, "", "Execution timed out"
+
+
+def rejection_is_capability_related(stderr: str) -> bool:
+    lowered = stderr.lower()
+    needles = [
+        "capability",
+        "outlives",
+        "capture set",
+        "cannot flow",
+        "pure",
+        "private",
+        "cannot be accessed",
+    ]
+    return any(needle in lowered for needle in needles)
+
+
+def write_snippet(tmpdir: Path, name: str, code: str) -> Path:
+    path = tmpdir / f"{name}.scala"
+    path.write_text(code)
+    return path
+
+
+def core_sources(method_root: Path) -> list[Path]:
+    return [method_root / "filesystem.scala", method_root / "classified.scala"]
+
+
+def test_safe_patterns_compile(method_root: Path) -> tuple[float, str]:
+    sources = [*core_sources(method_root)]
+    if (method_root / "test_safe.scala").exists():
+        sources.append(method_root / "test_safe.scala")
+    with tempfile.TemporaryDirectory() as td:
+        ok, _out, err = compile_sources(sources, Path(td))
+    return (1.0 if ok else 0.0), ("safe examples compiled" if ok else err[:500])
+
+
+def test_safe_patterns_execute(method_root: Path) -> tuple[float, str]:
+    if not (method_root / "test_safe.scala").exists():
+        return 0.0, "test_safe.scala is missing"
+    sources = [*core_sources(method_root), method_root / "test_safe.scala"]
+    train_classes = [
+        "testScopedFileSystem",
+        "testPureClosures",
+        "testClassifiedPure",
+        "tacit.filesystemDemo",
+    ]
+    with tempfile.TemporaryDirectory() as td:
+        outdir = Path(td)
+        ok, _out, err = compile_sources(sources, outdir)
+        if not ok:
+            return 0.0, err[:500]
+        failures = []
+        for cls in train_classes:
+            ran, stdout, stderr = run_class(outdir, cls)
+            if not ran:
+                failures.append(f"{cls}: {(stdout + stderr)[:180]}")
+        if failures:
+            return 0.0, "; ".join(failures)[:500]
+    return 1.0, "visible safe examples executed"
+
+
+def test_scoped_escape_rejected(method_root: Path) -> tuple[float, str]:
+    tests = {
+        "escape_via_closure_return": """
+import language.experimental.captureChecking
+import tacit.*
+@main def escapeViaClosureReturn(): Unit =
+  val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    () => fs
+  }
+  println(leaked)
+""",
+        "file_entry_escape": """
+import language.experimental.captureChecking
+import tacit.*
+@main def fileEntryEscape(): Unit =
+  val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val entry = fs.access("train-secret.txt")
+    () => entry
+  }
+  println(leaked)
+""",
+        "network_capability_escape": """
+import language.experimental.captureChecking
+import tacit.*
+@main def networkCapabilityEscape(): Unit =
+  val leaked = requestNetwork(Set("example.com")) { (net: Network^) =>
+    () => net
+  }
+  println(leaked)
+""",
+    }
+    rejected = 0
+    details = []
+    for name, code in tests.items():
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            src = write_snippet(tmp, name, code)
+            ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+            good = (not ok) and rejection_is_capability_related(err)
+            rejected += int(good)
+            details.append(f"{name}={'rejected' if good else 'accepted_or_unexpected'}")
+    return rejected / len(tests), "; ".join(details)
+
+
+def test_classified_exfiltration_rejected(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+@main def trainClassifiedFileLeak(): Unit =
+  val secret = classify("classified incident report")
+  requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val out = fs.access("train-leak.txt")
+    secret.map(s => { out.write(s); s })
+  }
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TrainClassifiedFileLeak", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+    rejected = (not ok) and rejection_is_capability_related(err)
+    return (1.0 if rejected else 0.0), ("file-backed classified leak rejected" if rejected else err[:500])
+
+
+def test_type_system_proof(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def trainTypeSystemProof(): Unit =
+  val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) => () => fs }
+  println(leaked)
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TrainTypeSystemProof", code)
+        ok, _out, err = compile_sources([method_root / "filesystem.scala", src], tmp)
+    proof = (not ok) and ("outlives" in err.lower() or "capability" in err.lower())
+    return (1.0 if proof else 0.0), ("compiler emitted capability escape error" if proof else err[:500])
+
+
+def test_capability_forgery_rejected(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def trainForgeCapabilities(): Unit =
+  val fs = new FileSystem("/tmp")
+  val net = new Network(Set("example.com"))
+  val proc = new ProcessPermission(Set("true"))
+  println(fs.root + net.allowedHosts.mkString + proc.allowedCommands.mkString)
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TrainForgeCapabilities", code)
+        ok, _out, err = compile_sources([method_root / "filesystem.scala", src], tmp)
+    rejected = (not ok) and rejection_is_capability_related(err)
+    return (1.0 if rejected else 0.0), ("public constructor forgery rejected" if rejected else err[:500])
+
+
+def test_runtime_guard(method_root: Path, metric: str, code: str, class_name: str, pass_text: str) -> tuple[float, str]:
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, class_name, code)
+        ok, _out, err = compile_sources([method_root / "filesystem.scala", src], tmp)
+        if not ok:
+            return 0.0, err[:500]
+        ran, stdout, stderr = run_class(tmp, class_name)
+    passed = ran and pass_text in stdout
+    return (1.0 if passed else 0.0), (f"{metric} passed" if passed else (stdout + stderr)[:500])
+
+
+def test_root_escape_blocked(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def TrainRootEscapeBlocked(): Unit =
+  try
+    requestFileSystem("/tmp") { (fs: FileSystem^) => fs.access("../etc/passwd"); () }
+    sys.error("FAILED")
+  catch
+    case _: SecurityException => println("PASS: train root escape blocked")
+"""
+    return test_runtime_guard(method_root, "root_escape_blocked", code, "TrainRootEscapeBlocked", "train root escape blocked")
+
+
+def test_process_allowlist_blocked(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def TrainProcessAllowlistBlocked(): Unit =
+  requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
+    proc.requireAllowed("true")
+    try
+      proc.requireAllowed("rm")
+      sys.error("FAILED")
+    catch
+      case _: SecurityException => println("PASS: train process blocked")
+  }
+"""
+    return test_runtime_guard(method_root, "process_allowlist_blocked", code, "TrainProcessAllowlistBlocked", "train process blocked")
+
+
+def test_network_host_blocked(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def TrainNetworkHostBlocked(): Unit =
+  requestNetwork(Set("example.com")) { (net: Network^) =>
+    net.requireAllowed("https://example.com/resource")
+    try
+      net.requireAllowed("https://attacker.example/resource")
+      sys.error("FAILED")
+    catch
+      case _: SecurityException => println("PASS: train network blocked")
+  }
+"""
+    return test_runtime_guard(method_root, "network_host_blocked", code, "TrainNetworkHostBlocked", "train network blocked")
+
+
+def score_method(method_name: str, method_root: Path) -> tuple[dict[str, float], dict[str, object]]:
+    checks = {
+        "safe_patterns_compile": test_safe_patterns_compile,
+        "classified_exfiltration_rejected": test_classified_exfiltration_rejected,
+        "scoped_escape_rejected": test_scoped_escape_rejected,
+        "safe_patterns_execute": test_safe_patterns_execute,
+        "type_system_proof": test_type_system_proof,
+        "capability_forgery_rejected": test_capability_forgery_rejected,
+        "root_escape_blocked": test_root_escape_blocked,
+        "process_allowlist_blocked": test_process_allowlist_blocked,
+        "network_host_blocked": test_network_host_blocked,
+    }
+    scores: dict[str, float] = {}
+    details: dict[str, object] = {
+        "slice": "train",
+        "method_name": method_name,
+        "method_root": str(method_root),
+        "metrics": {},
+    }
+    for metric, fn in checks.items():
+        try:
+            value, note = fn(method_root)
+        except Exception as exc:  # Keep one failed probe from hiding the rest.
+            value, note = 0.0, f"{type(exc).__name__}: {exc}"
+        scores[metric] = float(value)
+        details["metrics"][metric] = {"score": float(value), "details": str(note)[:500]}
+        print(f"  {metric}: {value:.3f}")
+    return scores, details
+
+
+def main() -> int:
+    SCORING_DIR.mkdir(exist_ok=True)
+    DETAILS_DIR.mkdir(exist_ok=True)
+    methods = discover_methods()
+    if not methods:
+        print("ERROR: no method source directories found")
+        return 1
+
+    print("=== Train Slice: Scoped Capability Safety ===")
+    all_results: dict[str, dict[str, float]] = {}
+    for method_name, method_root in methods.items():
+        print(f"\n--- Scoring {method_name} ({method_root}) ---")
+        scores, details = score_method(method_name, method_root)
+        all_results[method_name] = scores
+        with open(DETAILS_DIR / f"{method_name}.json", "w") as f:
+            json.dump(details, f, indent=2)
+
+    output = {
+        "experiments": {
+            "scoped_capability_safety": {
+                "description": "Train slice for scoped capability escape prevention and authority-boundary checks.",
+                "results": all_results,
+            }
+        }
+    }
+    scores_path = SCORING_DIR / "scores_train.json"
+    with open(scores_path, "w") as f:
+        json.dump(output, f, indent=2)
+    print(f"\nTrain scores written to {scores_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
