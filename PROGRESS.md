@@ -55,8 +55,9 @@
 - **type_system_proof**: 1.0 ✅ ("Capability outlives its scope" — type-level error)
 - **capability_forgery_rejected**: 1.0 ✅ (external code cannot construct request-scoped capabilities)
 - **root_escape_blocked**: 1.0 ✅ (path traversal outside requested root is blocked)
-- **process_allowlist_blocked**: pending compute validation for the extended evaluator
-- **network_host_blocked**: pending compute validation for the extended evaluator
+- **process_allowlist_blocked**: 1.0 ✅ locally; pending compute validation for `core_claim_plus`
+- **network_host_blocked**: 1.0 ✅ locally; pending compute validation for `core_claim_plus`
+- `bash scripts/reproduce.sh`: completed successfully after the reset audit.
 
 ### Previous Compute Validation (Job d22b4f95-593, rc=0)
 - Ran in the compute container on a CPU test node.
