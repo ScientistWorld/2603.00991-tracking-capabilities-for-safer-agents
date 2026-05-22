@@ -135,8 +135,6 @@ mcr_cache/
 scoring/eval_results.json
 scoring/eval_train_details/
 scoring/eval_test_details/
-scoring/scores_train.json
-scoring/scores_test.json
 wandb/
 .wandb/
 mlruns/

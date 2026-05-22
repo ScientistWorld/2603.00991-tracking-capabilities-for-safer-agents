@@ -1,4 +1,4 @@
-action: submit
+action: done
 gpus: 0
 test: false
-notes: "Re-run split evaluation after tightening root_escape_blocked with symlink traversal subcases."
+notes: "Train/test split over one scoped-capability experiment; 10 train metrics and 10 test metrics populated. Train and test align on method keys and metric keys; root_escape_blocked is non-saturated at 0.5 on both slices because symlink traversal escapes the requested root; remaining safety metrics are 1.0."

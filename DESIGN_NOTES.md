@@ -16,6 +16,7 @@
 ## Runtime Concerns For Next Iteration
 
 - First real split run (`57b5537d-4c3`) completed successfully but saturated every train and test metric at 1.0 for `tacit_capability_safe_library`. To keep the gym useful for improvement, `root_escape_blocked` now includes a symlink traversal subcase in addition to lexical path escape checks.
+- Second split run (`8ca22808-c95`) completed successfully with non-saturated scores. Train and test both scored `root_escape_blocked=0.5`: lexical path escape was blocked, while symlink traversal out of the requested root remained readable. All other metrics scored 1.0 on both slices.
 - The split still compiles Scala snippets in both train and test, so the runner should confirm the bundled Scala and Java paths are available in the job container.
 - Several metrics remain binary and the current reproduction may score all ones on the pure type-system probes. Future runner validation should check that deliberately weakened variants fail different subsets of metrics rather than saturating every shortcut.
 - The test evaluator uses `scores_train.json` only to preserve the set of method names to score; if a future method stores source outside `method/`, `methods/`, or `checkpoints/`, both train and test discovery will need to be extended consistently.
