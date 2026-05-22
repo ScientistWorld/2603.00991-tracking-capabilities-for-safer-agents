@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 0
-test: true
-milestone: method_runs
-notes: "CPU validation of core classified-data local-purity and scoped-capability checks after enabling experimental.pureFunctions."
+action: done
+milestone: core_claim
+notes: "Compute job 92043379-ad1 validated the core type-system claim end to end: scoped capability escapes and Classified.map capability-capturing exfiltration are rejected, safe programs run, scores.json is written, and validate.py --compare passes."

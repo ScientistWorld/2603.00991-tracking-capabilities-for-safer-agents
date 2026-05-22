@@ -31,6 +31,18 @@
 
 ## Results
 
+### Compute Validation After Audit (Job 92043379-ad1, rc=0)
+- Ran in the compute container on a CPU test node.
+- `scripts/reproduce.sh`: completed successfully.
+- `python3 validate.py --compare`: all checks passed.
+- **safe_patterns_compile**: 1.0 ✅
+- **classified_exfiltration_rejected**: 1.0 ✅
+- **scoped_escape_rejected**: 1.0 ✅
+- **safe_patterns_execute**: 1.0 ✅
+- **type_system_proof**: 1.0 ✅
+- **capability_forgery_rejected**: 1.0 ✅
+- **root_escape_blocked**: 1.0 ✅
+
 ### Local Validation After Audit (2026-05-22)
 - `bash scripts/evaluate.sh`: completed successfully.
 - `python3 validate.py --compare`: all checks passed.
@@ -68,7 +80,7 @@
 
 ## Current Milestone Status
 
-The current milestone remains `method_runs` until the compute-container validation job completes. Local evaluation now supports `core_claim`: scoped capability escapes are rejected, `Classified.map` exfiltration through a capability-capturing closure is rejected, safe examples execute, authority constructors are private, and filesystem root confinement is enforced.
+The current milestone is `core_claim`. Compute job `92043379-ad1` validated the full packaged evaluation: scoped capability escapes are rejected, `Classified.map` exfiltration through a capability-capturing closure is rejected, safe examples execute, authority constructors are private, and filesystem root confinement is enforced.
 
 ## Deviations from Paper
 
