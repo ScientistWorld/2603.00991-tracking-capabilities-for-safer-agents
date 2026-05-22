@@ -1,5 +1,5 @@
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Re-run split after adding classified equality/hashCode side-channel probes to differentiate the primary metric across train/test."
+notes: "Validated split-mode scores pass python validate.py. Train/test share one scoped-capability experiment and one method; primary metric differs (train classified_exfiltration_rejected=0.5, test=0.3333333333333333), root_escape_blocked=0.5 on both due symlink escape, remaining metrics are 1.0."

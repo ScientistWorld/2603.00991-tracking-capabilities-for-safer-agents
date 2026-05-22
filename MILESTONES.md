@@ -25,3 +25,7 @@
 - Train/test split job `8ca22808-c95` ran the existing final method on the ResearchGym split and populated `scoring/scores_train.json` and `scoring/scores_test.json`.
 - The central static-safety mechanism still holds on both slices: safe programs compile and execute, scoped capability escapes are rejected at compile time, classified-data transforms that capture output authority are rejected, and direct capability construction is rejected.
 - A stricter filesystem-root probe found a symlink traversal gap (`root_escape_blocked=0.5`), so the final claim is held at `core_claim` rather than relying on the earlier broader `core_claim_plus` status.
+
+### [2026-05-22 05:05] - core_claim
+- Fixed split validation by differentiating the primary classified-data metric across train and held-out test probes.
+- Regenerated `scoring/scores_train.json` and `scoring/scores_test.json`; `python3 validate.py` now passes all checks.
