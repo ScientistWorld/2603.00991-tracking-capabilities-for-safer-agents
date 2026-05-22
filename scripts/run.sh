@@ -53,6 +53,10 @@ echo "=== Running Full Reproduction ==="
 bash scripts/reproduce.sh
 
 echo ""
+echo "=== Validating Scoring Contract ==="
+python3 validate.py --compare
+
+echo ""
 echo "=== Final Results ==="
 if [ -f scoring/scores.json ]; then
     echo "scores.json:"

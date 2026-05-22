@@ -3,6 +3,6 @@
 
 action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim
-notes: "CPU job: Run evaluation with all fixes. Key changes: (1) compile to /dev/shm so run_scala_class finds classes, (2) find scala lib at runtime from multiple possible paths, (3) removed broken indentation in test_safe_patterns_run. Expecting all 4 metrics: safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=1.0, type_system_proof=1.0."
+notes: "CPU confirmation job: run scripts/reproduce.sh and validate.py --compare after hardening the tacit Scala reproduction. Expected metrics: safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=1.0, type_system_proof=1.0, capability_forgery_rejected=1.0, root_escape_blocked=1.0."
