@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 0
-test: true
-milestone: core_claim
-notes: "CPU test job to validate the extended capability boundary evaluator: classified local purity, scoped lifetime checks, private constructors, filesystem root confinement, process command allowlist, and network host allowlist."
+action: done
+milestone: core_claim_plus
+notes: "Compute job f23120ab-6c7 validated the extended packaged evaluator, including process-command and network-host capability boundaries; stopping at core_claim_plus because the remaining full agent benchmarks require cloud LLM and MCP benchmark infrastructure not packaged here."

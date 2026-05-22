@@ -2,7 +2,7 @@
 
 ## What Works
 
-### Core Mechanism (Validated ✅)
+### Core Mechanism (Validated)
 - **Scoped capability escape prevention**: Scala 3.8.3 with `-language:experimental.captureChecking` correctly prevents scoped capabilities (FileSystem^) from escaping their block scope. Error message: "Capability `fs` outlives its scope: it leaks into outer capture set."
 - **Classified-data local purity**: Scala 3.8.3 with `-language:experimental.captureChecking` and `-language:experimental.pureFunctions` rejects a `Classified.map` closure that captures a `FileEntry` output capability. Error message: "Required: String -> String" and "capability `out` cannot flow into capture set {}."
 - **Request-only authority**: The reproduced `tacit` library keeps `FileSystem`, `Network`, and `ProcessPermission` constructors package-private, so external agent code cannot directly forge these capabilities.
@@ -24,7 +24,7 @@
 - eval/evaluate.py correctly tests all aspects of the capability system
 - scoring/scores.json generated with metrics matching reference.json
 - scoring/reference.json captures the scoped capability mechanism
-- validate.py: All checks passed ✅
+- validate.py: All checks passed
 
 ### Workspace Setup
 - Scala 3.8.3 pre-downloaded in method/scala/
@@ -33,30 +33,44 @@
 
 ## Results
 
+### Extended Compute Validation After Reset (Job f23120ab-6c7, rc=0)
+- Ran in the compute container on a CPU test node.
+- `scripts/reproduce.sh`: completed successfully.
+- `python3 validate.py --compare`: all checks passed.
+- **safe_patterns_compile**: 1.0 (all safe patterns compile)
+- **classified_exfiltration_rejected**: 1.0 (capability-capturing `Classified.map` closure rejected)
+- **scoped_escape_rejected**: 1.0 (all scoped capability escape snippets rejected)
+- **safe_patterns_execute**: 1.0 (all safe examples execute)
+- **type_system_proof**: 1.0 (compiler reports that a capability outlives its scope)
+- **capability_forgery_rejected**: 1.0 (external code cannot construct request-scoped capabilities)
+- **root_escape_blocked**: 1.0 (filesystem traversal outside the requested root is blocked)
+- **process_allowlist_blocked**: 1.0 (disallowed process command is blocked)
+- **network_host_blocked**: 1.0 (disallowed network host is blocked)
+
 ### Compute Validation After Audit (Job 92043379-ad1, rc=0)
 - Ran in the compute container on a CPU test node.
 - `scripts/reproduce.sh`: completed successfully.
 - `python3 validate.py --compare`: all checks passed.
-- **safe_patterns_compile**: 1.0 ✅
-- **classified_exfiltration_rejected**: 1.0 ✅
-- **scoped_escape_rejected**: 1.0 ✅
-- **safe_patterns_execute**: 1.0 ✅
-- **type_system_proof**: 1.0 ✅
-- **capability_forgery_rejected**: 1.0 ✅
-- **root_escape_blocked**: 1.0 ✅
+- **safe_patterns_compile**: 1.0
+- **classified_exfiltration_rejected**: 1.0
+- **scoped_escape_rejected**: 1.0
+- **safe_patterns_execute**: 1.0
+- **type_system_proof**: 1.0
+- **capability_forgery_rejected**: 1.0
+- **root_escape_blocked**: 1.0
 
 ### Local Validation After Audit (2026-05-22)
 - `bash scripts/evaluate.sh`: completed successfully.
 - `python3 validate.py --compare`: all checks passed.
-- **safe_patterns_compile**: 1.0 ✅ (all safe patterns compile)
-- **classified_exfiltration_rejected**: 1.0 ✅ (capability-capturing `Classified.map` closure rejected)
-- **scoped_escape_rejected**: 1.0 ✅ (all 3 capability escape patterns rejected)
-- **safe_patterns_execute**: 1.0 ✅ (all 8 execution tests pass)
-- **type_system_proof**: 1.0 ✅ ("Capability outlives its scope" — type-level error)
-- **capability_forgery_rejected**: 1.0 ✅ (external code cannot construct request-scoped capabilities)
-- **root_escape_blocked**: 1.0 ✅ (path traversal outside requested root is blocked)
-- **process_allowlist_blocked**: 1.0 ✅ locally; pending compute validation for `core_claim_plus`
-- **network_host_blocked**: 1.0 ✅ locally; pending compute validation for `core_claim_plus`
+- **safe_patterns_compile**: 1.0 (all safe patterns compile)
+- **classified_exfiltration_rejected**: 1.0 (capability-capturing `Classified.map` closure rejected)
+- **scoped_escape_rejected**: 1.0 (all 3 capability escape patterns rejected)
+- **safe_patterns_execute**: 1.0 (all 8 execution tests pass)
+- **type_system_proof**: 1.0 ("Capability outlives its scope" type-level error)
+- **capability_forgery_rejected**: 1.0 (external code cannot construct request-scoped capabilities)
+- **root_escape_blocked**: 1.0 (path traversal outside requested root is blocked)
+- **process_allowlist_blocked**: 1.0 (disallowed command blocked)
+- **network_host_blocked**: 1.0 (disallowed host blocked)
 - `bash scripts/reproduce.sh`: completed successfully after the reset audit.
 
 ### Previous Compute Validation (Job d22b4f95-593, rc=0)
@@ -85,7 +99,7 @@
 
 ## Current Milestone Status
 
-The current milestone is `core_claim`. Compute job `92043379-ad1` validated the full packaged evaluation: scoped capability escapes are rejected, `Classified.map` exfiltration through a capability-capturing closure is rejected, safe examples execute, authority constructors are private, and filesystem root confinement is enforced. The next CPU test job validates the extended process and network boundary checks before upgrading to `core_claim_plus`.
+The current milestone is `core_claim_plus`. Compute job `f23120ab-6c7` validated the full packaged evaluation including the extra process-command and network-host authority boundaries, in addition to scoped capability lifetime checks, classified-data local purity, safe execution, constructor privacy, and filesystem root confinement.
 
 ## Deviations from Paper
 

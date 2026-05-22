@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -16,3 +16,7 @@
 - Audited the reset workspace from `method_runs`; the implementation is the paper's actual Scala tracked-capability mechanism, not a surrogate.
 - Fresh local `scripts/evaluate.sh`, `scripts/reproduce.sh`, and `python3 validate.py --compare` runs passed.
 - Submitting a CPU test job to validate the extended process/network boundary metrics in the compute container.
+
+### [2026-05-22 04:28] - core_claim_plus
+- Compute job `f23120ab-6c7` completed successfully with `scripts/reproduce.sh` and `python3 validate.py --compare`.
+- Validated the extended capability-boundary evaluator in the compute container: scoped capability escapes, classified-data exfiltration through capability-capturing closures, safe executions, private constructors, filesystem root confinement, process-command allowlists, and network-host allowlists all passed.
