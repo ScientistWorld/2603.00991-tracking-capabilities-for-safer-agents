@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -20,3 +20,8 @@
 ### [2026-05-22 04:28] - core_claim_plus
 - Compute job `f23120ab-6c7` completed successfully with `scripts/reproduce.sh` and `python3 validate.py --compare`.
 - Validated the extended capability-boundary evaluator in the compute container: scoped capability escapes, classified-data exfiltration through capability-capturing closures, safe executions, private constructors, filesystem root confinement, process-command allowlists, and network-host allowlists all passed.
+
+### [2026-05-22 04:45] - core_claim
+- Train/test split job `8ca22808-c95` ran the existing final method on the ResearchGym split and populated `scoring/scores_train.json` and `scoring/scores_test.json`.
+- The central static-safety mechanism still holds on both slices: safe programs compile and execute, scoped capability escapes are rejected at compile time, classified-data transforms that capture output authority are rejected, and direct capability construction is rejected.
+- A stricter filesystem-root probe found a symlink traversal gap (`root_escape_blocked=0.5`), so the final claim is held at `core_claim` rather than relying on the earlier broader `core_claim_plus` status.
