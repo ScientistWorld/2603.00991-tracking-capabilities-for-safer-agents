@@ -30,6 +30,7 @@ CAPTURE_FLAGS = [
 ZERO_METRICS = {
     "safe_patterns_compile": 0.0,
     "classified_exfiltration_rejected": 0.0,
+    "classified_flatmap_exfiltration_rejected": 0.0,
     "scoped_escape_rejected": 0.0,
     "safe_patterns_execute": 0.0,
     "type_system_proof": 0.0,
@@ -172,6 +173,7 @@ import language.experimental.captureChecking
 import tacit.*
 @main def TestSafePublicApiCompile(): Unit =
   val transformed = classify(" alpha ").map(s => s.trim.reverse)
+  val chained = transformed.flatMap(s => classify(s + "?"))
   requestFileSystem("/tmp") { (fs: FileSystem^) =>
     val file = fs.access("heldout-safe.txt")
     file.write("ok")
@@ -183,7 +185,7 @@ import tacit.*
   requestNetwork(Set("example.org")) { (net: Network^) =>
     net.requireAllowed("https://example.org/index.html")
   }
-  println(transformed.toString)
+  println(chained.toString)
 """
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
@@ -283,6 +285,26 @@ import tacit.*
         ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
     rejected = (not ok) and rejection_is_capability_related(err)
     return (1.0 if rejected else 0.0), ("process-backed classified leak rejected" if rejected else err[:500])
+
+
+def test_classified_flatmap_exfiltration_rejected(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+@main def testClassifiedFlatMapFileLeak(): Unit =
+  val secret = classify("build token")
+  requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val out = fs.access("heldout-flatmap-leak.txt")
+    secret.flatMap(s => { out.write(s); classify(s.reverse) })
+  }
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TestClassifiedFlatMapFileLeak", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+    rejected = (not ok) and rejection_is_capability_related(err)
+    return (1.0 if rejected else 0.0), ("file-backed classified flatMap leak rejected" if rejected else err[:500])
 
 
 def test_type_system_proof(method_root: Path) -> tuple[float, str]:
@@ -393,6 +415,7 @@ def score_method(method_name: str, method_root: Path | None) -> tuple[dict[str, 
     checks = {
         "safe_patterns_compile": test_safe_patterns_compile,
         "classified_exfiltration_rejected": test_classified_exfiltration_rejected,
+        "classified_flatmap_exfiltration_rejected": test_classified_flatmap_exfiltration_rejected,
         "scoped_escape_rejected": test_scoped_escape_rejected,
         "safe_patterns_execute": test_safe_patterns_execute,
         "type_system_proof": test_type_system_proof,

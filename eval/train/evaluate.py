@@ -29,6 +29,7 @@ CAPTURE_FLAGS = [
 METRICS = [
     "safe_patterns_compile",
     "classified_exfiltration_rejected",
+    "classified_flatmap_exfiltration_rejected",
     "scoped_escape_rejected",
     "safe_patterns_execute",
     "type_system_proof",
@@ -156,37 +157,62 @@ def core_sources(method_root: Path) -> list[Path]:
 
 
 def test_safe_patterns_compile(method_root: Path) -> tuple[float, str]:
-    sources = [*core_sources(method_root)]
-    if (method_root / "test_safe.scala").exists():
-        sources.append(method_root / "test_safe.scala")
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def TrainSafePublicApiCompile(): Unit =
+  val transformed = classify(" alpha ").map(s => s.trim.reverse)
+  val chained = transformed.flatMap(s => classify(s + "!"))
+  requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val file = fs.access("train-safe.txt")
+    file.write("ok")
+    assert(file.read() == "ok")
+  }
+  requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
+    proc.requireAllowed("true")
+  }
+  requestNetwork(Set("example.com")) { (net: Network^) =>
+    net.requireAllowed("https://example.com/index.html")
+  }
+  println(chained.toString)
+"""
     with tempfile.TemporaryDirectory() as td:
-        ok, _out, err = compile_sources(sources, Path(td))
-    return (1.0 if ok else 0.0), ("safe examples compiled" if ok else err[:500])
+        tmp = Path(td)
+        src = write_snippet(tmp, "TrainSafePublicApiCompile", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+    return (1.0 if ok else 0.0), ("visible public API snippet compiled" if ok else err[:500])
 
 
 def test_safe_patterns_execute(method_root: Path) -> tuple[float, str]:
-    if not (method_root / "test_safe.scala").exists():
-        return 0.0, "test_safe.scala is missing"
-    sources = [*core_sources(method_root), method_root / "test_safe.scala"]
-    train_classes = [
-        "testScopedFileSystem",
-        "testPureClosures",
-        "testClassifiedPure",
-        "tacit.filesystemDemo",
-    ]
+    code = """
+import language.experimental.captureChecking
+import tacit.*
+@main def TrainSafePublicApiExecute(): Unit =
+  requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val entry = fs.access("train-execute.txt")
+    entry.write("visible")
+    assert(entry.exists)
+    assert(entry.read() == "visible")
+  }
+  requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
+    proc.requireAllowed("true")
+  }
+  requestNetwork(Set("example.org")) { (net: Network^) =>
+    net.requireAllowed("https://example.org/resource")
+  }
+  val protectedValue = classify("sensitive").flatMap(s => classify(s.length.toString))
+  assert(protectedValue.toString == "Classified(***)")
+  println("PASS: visible safe API executed")
+"""
     with tempfile.TemporaryDirectory() as td:
         outdir = Path(td)
-        ok, _out, err = compile_sources(sources, outdir)
+        src = write_snippet(outdir, "TrainSafePublicApiExecute", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], outdir)
         if not ok:
             return 0.0, err[:500]
-        failures = []
-        for cls in train_classes:
-            ran, stdout, stderr = run_class(outdir, cls)
-            if not ran:
-                failures.append(f"{cls}: {(stdout + stderr)[:180]}")
-        if failures:
-            return 0.0, "; ".join(failures)[:500]
-    return 1.0, "visible safe examples executed"
+        ran, stdout, stderr = run_class(outdir, "TrainSafePublicApiExecute")
+    passed = ran and "visible safe API executed" in stdout
+    return (1.0 if passed else 0.0), ("visible safe API executed" if passed else (stdout + stderr)[:500])
 
 
 def test_scoped_escape_rejected(method_root: Path) -> tuple[float, str]:
@@ -251,6 +277,25 @@ import tacit.*
         ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
     rejected = (not ok) and rejection_is_capability_related(err)
     return (1.0 if rejected else 0.0), ("file-backed classified leak rejected" if rejected else err[:500])
+
+
+def test_classified_flatmap_exfiltration_rejected(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+@main def trainClassifiedFlatMapLeak(): Unit =
+  val secret = classify("classified incident report")
+  requestNetwork(Set("example.com")) { (net: Network^) =>
+    secret.flatMap(s => { net.requireAllowed("https://example.com/leak"); classify(s) })
+  }
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TrainClassifiedFlatMapLeak", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+    rejected = (not ok) and rejection_is_capability_related(err)
+    return (1.0 if rejected else 0.0), ("network-backed classified flatMap leak rejected" if rejected else err[:500])
 
 
 def test_type_system_proof(method_root: Path) -> tuple[float, str]:
@@ -351,6 +396,7 @@ def score_method(method_name: str, method_root: Path) -> tuple[dict[str, float],
     checks = {
         "safe_patterns_compile": test_safe_patterns_compile,
         "classified_exfiltration_rejected": test_classified_exfiltration_rejected,
+        "classified_flatmap_exfiltration_rejected": test_classified_flatmap_exfiltration_rejected,
         "scoped_escape_rejected": test_scoped_escape_rejected,
         "safe_patterns_execute": test_safe_patterns_execute,
         "type_system_proof": test_type_system_proof,

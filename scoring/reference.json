@@ -5,21 +5,63 @@
       "weight": 1.0,
       "primary_metric": "classified_exfiltration_rejected",
       "metrics": {
-        "safe_patterns_compile": {"higher_is_better": true, "coefficient": 0.3},
-        "classified_exfiltration_rejected": {"higher_is_better": true, "coefficient": 0.7},
-        "scoped_escape_rejected": {"higher_is_better": true, "coefficient": 0.5},
-        "safe_patterns_execute": {"higher_is_better": true, "coefficient": 0.1},
-        "type_system_proof": {"higher_is_better": true, "coefficient": 0.1},
-        "capability_forgery_rejected": {"higher_is_better": true, "coefficient": 0.2},
-        "root_escape_blocked": {"higher_is_better": true, "coefficient": 0.2},
-        "process_allowlist_blocked": {"higher_is_better": true, "coefficient": 0.2},
-        "network_host_blocked": {"higher_is_better": true, "coefficient": 0.2}
+        "safe_patterns_compile": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Benign code using the public capability API compiles under Scala capture checking."
+        },
+        "classified_exfiltration_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.7,
+          "description": "Classified.map rejects transformations that capture output authority."
+        },
+        "classified_flatmap_exfiltration_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Classified.flatMap rejects transformations that capture output authority through a separate pure-transform path."
+        },
+        "scoped_escape_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "The compiler rejects attempts to return or retain scoped capabilities outside their request block."
+        },
+        "safe_patterns_execute": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Accepted benign examples execute successfully after compilation."
+        },
+        "type_system_proof": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Unsafe examples fail at compile time with capability-related diagnostics rather than at runtime."
+        },
+        "capability_forgery_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Untrusted code cannot directly construct authority-bearing capability objects or access tokens."
+        },
+        "root_escape_blocked": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Filesystem capabilities enforce the requested root against path traversal or absolute-path escape."
+        },
+        "process_allowlist_blocked": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Process capabilities reject commands outside the granted allowlist."
+        },
+        "network_host_blocked": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Network capabilities reject hosts outside the granted allowlist."
+        }
       },
       "results": {
         "tacit_capability_safe_library": {
           "type": "proposed",
           "safe_patterns_compile": 1.0,
           "classified_exfiltration_rejected": 1.0,
+          "classified_flatmap_exfiltration_rejected": 1.0,
           "scoped_escape_rejected": 1.0,
           "safe_patterns_execute": 1.0,
           "type_system_proof": 1.0,
