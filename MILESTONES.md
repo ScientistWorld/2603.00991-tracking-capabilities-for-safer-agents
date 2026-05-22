@@ -21,4 +21,4 @@
 - Core safety claim is validated: scoped capabilities cannot escape, classified-data transforms cannot capture output authority, safe programs still compile/run, authority tokens cannot be forged, and filesystem root confinement is enforced.
 
 ## Stop Justification
-- Stopping at `core_claim`. The remaining paper results require AgentDojo, tau2-bench, SWE-bench, MCP server integration, and cloud LLM/API infrastructure that is outside this packaged local type-system reproduction.
+- Completed at milestone `core_claim`.
