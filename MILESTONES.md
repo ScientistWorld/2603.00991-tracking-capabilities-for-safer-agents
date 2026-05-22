@@ -20,6 +20,11 @@
 - Local `bash scripts/evaluate.sh` and `python3 validate.py --compare` pass.
 - Scope note: this validates the paper's scoped tracked-capability mechanism and request-boundary checks, not the full tacit MCP server, safe-mode standard-library restrictions, AgentDojo, tau2-bench, SWE-bench, or stable enforcement of all `Classified[T]` local-purity examples.
 
+### [2026-05-22 03:05] - core_claim
+- Job d22b4f95-593 (rc=0) passed in the compute container.
+- The job ran `scripts/reproduce.sh`, generated `scoring/scores.json`, and then ran `python3 validate.py --compare`.
+- All six reproduced metrics are 1.0: safe_patterns_compile, scoped_escape_rejected, safe_patterns_execute, type_system_proof, capability_forgery_rejected, and root_escape_blocked.
+
 ### [2026-04-13] - core_claim
 - Job 37fddeee-764 (rc=0): All 4 metrics validated — safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=1.0, type_system_proof=1.0
 - Job eec13fd3-3a4 (rc=0): Confirmation run — same results. validate.py: All checks passed.

@@ -30,13 +30,19 @@
 
 ## Results
 
-### Final Validation (Job 37fddeee-764, rc=0)
+### Final Validation (Job d22b4f95-593, rc=0)
+- Ran in the compute container on a CPU test node.
+- `scripts/reproduce.sh`: completed successfully.
+- `python3 validate.py --compare`: all checks passed.
 - **safe_patterns_compile**: 1.0 ✅ (all safe patterns compile)
 - **scoped_escape_rejected**: 1.0 ✅ (all 3 capability escape patterns rejected)
 - **safe_patterns_execute**: 1.0 ✅ (all 8 execution tests pass)
 - **type_system_proof**: 1.0 ✅ ("Capability outlives its scope" — type-level error)
 - **capability_forgery_rejected**: 1.0 ✅ (external code cannot construct request-scoped capabilities)
 - **root_escape_blocked**: 1.0 ✅ (path traversal outside requested root is blocked)
+
+### Earlier Validation (Job 37fddeee-764, rc=0)
+- Initial four-metric scoped capability evaluation passed before the constructor/root-confinement hardening.
 
 ### Scoped Capability Escape Prevention Details
 - **escape_via_closure_return**: REJECTED (correct) - compiler catches: "Capability `fs` outlives its scope"

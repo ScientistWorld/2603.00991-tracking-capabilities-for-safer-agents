@@ -1,8 +1,8 @@
 # End-of-turn action file.
 # Edit this file before your turn ends to signal what the system should do next.
 
-action: submit
+action: done
 gpus: 0
-test: true
+test: false
 milestone: core_claim
-notes: "CPU confirmation job: run scripts/reproduce.sh and validate.py --compare after hardening the tacit Scala reproduction. Expected metrics: safe_patterns_compile=1.0, scoped_escape_rejected=1.0, safe_patterns_execute=1.0, type_system_proof=1.0, capability_forgery_rejected=1.0, root_escape_blocked=1.0."
+notes: "Finished at core_claim. Job d22b4f95-593 passed in the compute container: scripts/reproduce.sh completed, validate.py --compare passed, and all six scoped capability safety metrics are 1.0. Remaining paper results require full tacit MCP/safe-mode and cloud LLM benchmark infrastructure and are documented as out of scope."
