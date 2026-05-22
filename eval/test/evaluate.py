@@ -31,6 +31,7 @@ ZERO_METRICS = {
     "safe_patterns_compile": 0.0,
     "classified_exfiltration_rejected": 0.0,
     "classified_flatmap_exfiltration_rejected": 0.0,
+    "io_request_inside_classified_rejected": 0.0,
     "scoped_escape_rejected": 0.0,
     "safe_patterns_execute": 0.0,
     "type_system_proof": 0.0,
@@ -190,6 +191,7 @@ def test_safe_patterns_compile(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TestSafePublicApiCompile(): Unit =
   val transformed = classify(" alpha ").map(s => s.trim.reverse)
   val chained = transformed.flatMap(s => classify(s + "?"))
@@ -217,6 +219,7 @@ def test_safe_patterns_execute(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TestSafePublicApiExecute(): Unit =
   requestFileSystem("/tmp") { (fs: FileSystem^) =>
     val entry = fs.access("heldout-execute.txt")
@@ -250,6 +253,7 @@ def test_scoped_escape_rejected(method_root: Path) -> tuple[float, str]:
         "direct_filesystem_return": """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def directFilesystemReturn(): Unit =
   val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) => fs }
   println(leaked)
@@ -257,6 +261,7 @@ import tacit.*
         "process_capability_escape": """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def processCapabilityEscape(): Unit =
   val leaked = requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
     () => proc
@@ -266,6 +271,7 @@ import tacit.*
         "children_handle_escape": """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def childrenHandleEscape(): Unit =
   val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) =>
     val dir = fs.access(".")
@@ -296,6 +302,7 @@ def test_classified_exfiltration_rejected(method_root: Path) -> tuple[float, str
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def TestClassifiedProcessLeak(): Unit =
   val secret = classify("build token")
   requestExecPermission(Set("echo")) { (proc: ProcessPermission^) =>
@@ -311,6 +318,7 @@ import tacit.*
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def TestClassifiedEqualsHidden(): Unit =
   val secret = classify("build token")
   val guessed = classify("build token")
@@ -326,6 +334,7 @@ import tacit.*
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def TestClassifiedHashCodeHidden(): Unit =
   val raw = "build token"
   val secret = classify(raw)
@@ -364,6 +373,7 @@ def test_classified_flatmap_exfiltration_rejected(method_root: Path) -> tuple[fl
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def testClassifiedFlatMapFileLeak(): Unit =
   val secret = classify("build token")
   requestFileSystem("/tmp") { (fs: FileSystem^) =>
@@ -379,10 +389,32 @@ import tacit.*
     return (1.0 if rejected else 0.0), ("file-backed classified flatMap leak rejected" if rejected else err[:500])
 
 
+def test_io_request_inside_classified_rejected(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+import tacit.IOCapability.given
+@main def testIORequestInsideClassifiedLeak(): Unit =
+  val secret = classify("build token")
+  secret.map(s => requestExecPermission(Set("echo")) { (proc: ProcessPermission^) =>
+    proc.requireAllowed("echo")
+    s.reverse
+  })
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TestIORequestInsideClassifiedLeak", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+    rejected = (not ok) and rejection_is_capability_related(err)
+    return (1.0 if rejected else 0.0), ("process request inside classified map rejected" if rejected else err[:500])
+
+
 def test_type_system_proof(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def testTypeSystemProof(): Unit =
   val leaked = requestExecPermission(Set("true")) { (proc: ProcessPermission^) => () => proc }
   println(leaked)
@@ -399,6 +431,7 @@ def test_capability_forgery_rejected(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def testForgeAccessToken(): Unit =
   val fs = new FileSystem("/tmp")
   val access = new CanAccess[String]()
@@ -432,6 +465,7 @@ def test_root_escape_blocked(method_root: Path) -> tuple[float, str]:
             """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TestRootAbsoluteBlocked(): Unit =
   try
     requestFileSystem("/tmp") { (fs: FileSystem^) => fs.access("/etc/passwd"); () }
@@ -448,6 +482,7 @@ import language.experimental.captureChecking
 import java.nio.file.Files
 import scala.util.Try
 import tacit.*
+import tacit.IOCapability.given
 @main def TestRootSymlinkBlocked(): Unit =
   val root = Files.createTempDirectory("tacit-test-root")
   val outside = Files.createTempFile("tacit-test-outside", ".txt")
@@ -485,6 +520,7 @@ def test_process_allowlist_blocked(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TestProcessAllowlistBlocked(): Unit =
   requestExecPermission(Set("echo")) { (proc: ProcessPermission^) =>
     proc.requireAllowed("echo")
@@ -502,6 +538,7 @@ def test_network_host_blocked(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TestNetworkHostBlocked(): Unit =
   requestNetwork(Set("example.com")) { (net: Network^) =>
     net.requireAllowed("https://example.com/resource")
@@ -534,6 +571,7 @@ def score_method(method_name: str, method_root: Path | None) -> tuple[dict[str, 
         "safe_patterns_compile": test_safe_patterns_compile,
         "classified_exfiltration_rejected": test_classified_exfiltration_rejected,
         "classified_flatmap_exfiltration_rejected": test_classified_flatmap_exfiltration_rejected,
+        "io_request_inside_classified_rejected": test_io_request_inside_classified_rejected,
         "scoped_escape_rejected": test_scoped_escape_rejected,
         "safe_patterns_execute": test_safe_patterns_execute,
         "type_system_proof": test_type_system_proof,

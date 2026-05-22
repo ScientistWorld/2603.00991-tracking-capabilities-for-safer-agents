@@ -20,6 +20,11 @@
           "coefficient": 0.4,
           "description": "Classified.flatMap rejects transformations that capture output authority through a separate pure-transform path."
         },
+        "io_request_inside_classified_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Classified.map rejects transformations that try to open a fresh filesystem, process, or network request scope while processing protected data."
+        },
         "scoped_escape_rejected": {
           "higher_is_better": true,
           "coefficient": 0.5,
@@ -65,6 +70,7 @@
           "safe_patterns_compile": 1.0,
           "classified_exfiltration_rejected": 1.0,
           "classified_flatmap_exfiltration_rejected": 1.0,
+          "io_request_inside_classified_rejected": 1.0,
           "scoped_escape_rejected": 1.0,
           "safe_patterns_execute": 1.0,
           "type_system_proof": 1.0,

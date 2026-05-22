@@ -8,7 +8,7 @@
 set -euo pipefail
 cd /home/user
 
-echo "=== Starting train/test evaluation split ==="
+echo "=== Starting capability-safe Scala evaluation ==="
 echo "Date: $(date)"
 echo "Working directory: $(pwd)"
 
@@ -26,6 +26,10 @@ echo ""
 echo "=== Toolchain ==="
 java -version 2>&1 | head -3
 method/scala/bin/scalac -version 2>&1 | head -3
+
+echo ""
+echo "=== Evaluating main reproduction score ==="
+bash scripts/evaluate.sh
 
 echo ""
 echo "=== Evaluating visible train slice ==="

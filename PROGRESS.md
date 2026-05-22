@@ -80,6 +80,11 @@
 - Local `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh && bash scripts/evaluate_test.sh`, and `python3 validate.py --compare` pass.
 - Train/test split now reports **root_escape_blocked**: 1.0 on both slices.
 
+### Local IOCapability Request-Gating Fix (2026-05-22)
+- Updated `requestFileSystem`, `requestExecPermission`, and `requestNetwork` to require `IOCapability`, matching the paper's mechanism that keeps request APIs out of pure classified-data transforms.
+- Added `io_request_inside_classified_rejected` to `scoring/reference.json`, `scoring/scores.json`, `scoring/scores_train.json`, `scoring/scores_test.json`, and `scoring/TARGETS.md`.
+- Local `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh && bash scripts/evaluate_test.sh`, and `python3 validate.py --compare` pass with all method metrics at 1.0.
+
 ### Previous Compute Validation (Job d22b4f95-593, rc=0)
 - Ran in the compute container on a CPU test node.
 - `scripts/reproduce.sh`: completed successfully.
@@ -106,7 +111,7 @@
 
 ## Current Milestone Status
 
-The current milestone is `core_claim`. The reproduced type-level core claim has been validated in compute jobs. A local fix now closes the stricter symlink root-confinement probe and restores all train/test metrics to 1.0 for the proposed method, but the milestone remains at `core_claim` until the updated package is validated by the next CPU test job.
+The current milestone is `core_claim`. The reproduced type-level core claim has been validated in compute jobs. Local fixes now close the stricter symlink root-confinement probe and add request-capability gating for filesystem, process, and network APIs, but the milestone remains at `core_claim` until the updated package is validated by the next CPU test job.
 
 ## Deviations from Paper
 

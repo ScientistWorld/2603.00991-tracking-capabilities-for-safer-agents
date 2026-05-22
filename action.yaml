@@ -1,3 +1,5 @@
-action: done
+action: submit
+gpus: 0
+test: true
 milestone: core_claim
-notes: "Final verification passed; fixed method-agnostic docs and download staging, with validation clean."
+notes: "CPU test job to validate the hardened IOCapability-gated request APIs, main scores, train/test split, and repository validation in the compute container."

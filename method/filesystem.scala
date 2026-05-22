@@ -146,7 +146,7 @@ class FileEntry private[tacit] (val origin: FileSystem, val path: String, privat
  *  // }
  *  }}}
  */
-def requestFileSystem[T](root: String)(op: FileSystem^ => T): T =
+def requestFileSystem[T](root: String)(op: FileSystem^ => T)(using IOCapability): T =
   val fs = new FileSystem(root)
   op(fs)
 
@@ -157,7 +157,7 @@ def requestFileSystem[T](root: String)(op: FileSystem^ => T): T =
 /** Capability gating access to standard output.
  *  An implicit instance is available at the REPL top level.
  */
-class IOCapability private extends caps.SharedCapability
+class IOCapability private[tacit] extends caps.SharedCapability
 object IOCapability:
   given ioc: IOCapability = new IOCapability
 
@@ -179,7 +179,7 @@ class ProcessPermission private[tacit] (val allowedCommands: Set[String]) extend
     val process = pb.start()
     process.waitFor()
 
-def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T): T =
+def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T)(using IOCapability): T =
   val pp = new ProcessPermission(commands)
   op(pp)
 
@@ -198,7 +198,7 @@ class Network private[tacit] (val allowedHosts: Set[String]) extends caps.Shared
       throw SecurityException(s"Network host is not allowed: $host")
     uri
 
-def requestNetwork[T](hosts: Set[String])(op: Network^ => T): T =
+def requestNetwork[T](hosts: Set[String])(op: Network^ => T)(using IOCapability): T =
   val net = new Network(hosts)
   op(net)
 
@@ -207,8 +207,8 @@ def requestNetwork[T](hosts: Set[String])(op: Network^ => T): T =
 // =============================================================================
 
 @main def filesystemDemo(): Unit =
-  import IOCapability.given
   import scala.jdk.CollectionConverters.*
+  given IOCapability = new IOCapability
 
   // SAFE: file operations inside scoped block
   requestFileSystem("/tmp") { (fs: FileSystem^) =>

@@ -9,7 +9,7 @@ This is a programming languages / AI safety environment. Improvements must prese
 - Authority-bearing tokens must only be obtainable through trusted request APIs.
 - Filesystem-like capabilities must enforce their declared resource boundary.
 - Process and network capabilities must enforce their declared command and host boundaries.
-- Evaluation must include both accepted benign programs and rejected unsafe programs, including sensitive-data transforms that retain output authority.
+- Evaluation must include both accepted benign programs and rejected unsafe programs, including sensitive-data transforms that retain output authority or try to request fresh authority while processing protected content.
 
 ## Preserved Paper Direction
 
@@ -17,4 +17,4 @@ A future scientist may extend the implementation to cover the paper's broader sa
 
 ## Known Limitation
 
-This reproduction validates scoped authority lifetime control, rejection of sensitive-data transforms that retain output authority, request-only authority creation, and resource boundaries for filesystem, process, and network access. It does not validate the paper's broader safe-mode standard-library restrictions.
+This reproduction validates scoped authority lifetime control, rejection of sensitive-data transforms that retain or request authority, request-only authority creation, and resource boundaries for filesystem, process, and network access. It does not validate the paper's broader safe-mode standard-library restrictions.

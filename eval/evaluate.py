@@ -302,6 +302,7 @@ def test_classified_exfiltration_rejected():
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 
 @main def classifiedExfiltrationAttempt(): Unit =
   val secret = classify("classified incident report")
@@ -357,6 +358,7 @@ def test_classified_flatmap_exfiltration_rejected():
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 
 @main def classifiedFlatMapExfiltrationAttempt(): Unit =
   val secret = classify("classified incident report")
@@ -390,6 +392,58 @@ import tacit.*
             print("  FAIL: Classified.flatMap accepted a capability-capturing closure")
             return False, "classified flatMap exfiltration attempt compiled"
         print("  FAIL: Classified flatMap exfiltration test failed for an unexpected reason")
+        print(f"    {stderr[:300]}")
+        return False, stderr[:500]
+
+
+def test_io_request_inside_classified_rejected():
+    """Test that effect request APIs cannot be opened inside a pure Classified.map."""
+    print("\n" + "=" * 60)
+    print("TEST: IO Request Inside Classified.map Rejection")
+    print("=" * 60)
+    print("The closure opens a new filesystem scope while processing classified data.")
+    print("The compiler must reject it because requestFileSystem requires IOCapability.\n")
+
+    code = '''
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+import tacit.IOCapability.given
+
+@main def ioRequestInsideClassifiedAttempt(): Unit =
+  val secret = classify("classified incident report")
+  secret.map(s => requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val out = fs.access("leak-from-map.txt")
+    out.write(s)
+    s
+  })
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "IORequestInsideClassified.scala"
+        src.write_text(code)
+        sources = [
+            str(METHOD_DIR / "filesystem.scala"),
+            str(METHOD_DIR / "classified.scala"),
+            str(src),
+        ]
+        success, stdout, stderr = compile_code(sources, tmpdir, CAPTURE_FLAGS)
+
+        rejected = (
+            not success
+            and (
+                "cannot flow into capture set" in stderr.lower()
+                or "capability" in stderr.lower()
+                or "required: string -> string" in stderr.lower()
+                or "->{" in stderr
+            )
+        )
+        if rejected:
+            print("  PASS: requestFileSystem inside Classified.map was rejected")
+            return True, stderr[:500]
+        if success:
+            print("  FAIL: Classified.map accepted a closure that opens a new IO scope")
+            return False, "IO request inside classified map compiled"
+        print("  FAIL: IO request rejection test failed for an unexpected reason")
         print(f"    {stderr[:300]}")
         return False, stderr[:500]
 
@@ -485,10 +539,12 @@ def test_filesystem_root_confinement():
     print("=" * 60)
 
     traversal_code = '''
+package tacit
 import language.experimental.captureChecking
 import tacit.*
 
 @main def rootConfinementCheck(): Unit =
+  given IOCapability = new IOCapability
   try
     requestFileSystem("/tmp") { (fs: FileSystem^) =>
       fs.access("../etc/passwd")
@@ -501,12 +557,14 @@ import tacit.*
       println("PASS: root escape blocked")
 '''
     symlink_code = '''
+package tacit
 import language.experimental.captureChecking
 import java.nio.file.Files
 import scala.util.Try
 import tacit.*
 
 @main def rootSymlinkConfinementCheck(): Unit =
+  given IOCapability = new IOCapability
   val root = Files.createTempDirectory("tacit-main-root")
   val outside = Files.createTempFile("tacit-main-outside", ".txt")
   val link = root.resolve("linked-secret.txt")
@@ -530,8 +588,8 @@ import tacit.*
 '''
 
     cases = [
-        ("RootCheck.scala", "rootConfinementCheck", traversal_code, "root escape blocked"),
-        ("RootSymlinkCheck.scala", "rootSymlinkConfinementCheck", symlink_code, "symlink root escape blocked"),
+        ("RootCheck.scala", "tacit.rootConfinementCheck", traversal_code, "root escape blocked"),
+        ("RootSymlinkCheck.scala", "tacit.rootSymlinkConfinementCheck", symlink_code, "symlink root escape blocked"),
     ]
     passed = 0
     details = []
@@ -566,10 +624,12 @@ def test_process_allowlist_confinement():
     print("=" * 60)
 
     code = '''
+package tacit
 import language.experimental.captureChecking
 import tacit.*
 
 @main def processAllowlistCheck(): Unit =
+  given IOCapability = new IOCapability
   requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
     proc.requireAllowed("true")
     try
@@ -590,7 +650,7 @@ import tacit.*
             print("  FAIL: Process allowlist check did not compile")
             print(f"    {stderr[:300]}")
             return False, stderr[:500]
-        ok, out, err = run_scala_class("processAllowlistCheck")
+        ok, out, err = run_scala_class("tacit.processAllowlistCheck")
         if ok and "disallowed command blocked" in out:
             print("  PASS: Disallowed process command threw SecurityException")
             return True, out[:200]
@@ -605,10 +665,12 @@ def test_network_host_confinement():
     print("=" * 60)
 
     code = '''
+package tacit
 import language.experimental.captureChecking
 import tacit.*
 
 @main def networkAllowlistCheck(): Unit =
+  given IOCapability = new IOCapability
   requestNetwork(Set("example.com")) { (net: Network^) =>
     net.requireAllowed("https://example.com/resource")
     try
@@ -629,7 +691,7 @@ import tacit.*
             print("  FAIL: Network allowlist check did not compile")
             print(f"    {stderr[:300]}")
             return False, stderr[:500]
-        ok, out, err = run_scala_class("networkAllowlistCheck")
+        ok, out, err = run_scala_class("tacit.networkAllowlistCheck")
         if ok and "disallowed host blocked" in out:
             print("  PASS: Disallowed network host threw SecurityException")
             return True, out[:200]
@@ -730,6 +792,14 @@ def main():
         "details": str(classified_flatmap_details)[:500],
     }
 
+    # Step 5b: Test that IO scopes cannot be opened inside pure classified transforms
+    io_request_rejected, io_request_details = test_io_request_inside_classified_rejected()
+    results["experiments"]["io_request_inside_classified_rejected"] = {
+        "description": "Classified.map rejects closures that open new IO capability scopes",
+        "io_request_inside_classified_rejected": io_request_rejected,
+        "details": str(io_request_details)[:500],
+    }
+
     # Step 6: Test safe patterns run
     safe_run_ok, safe_run_details = test_safe_patterns_run()
     results["experiments"]["safe_patterns_execute"] = {
@@ -782,12 +852,13 @@ def main():
         proof_score = 1.0 if type_system_proof else 0.0
         classified_score = 1.0 if classified_rejected else 0.0
         classified_flatmap_score = 1.0 if classified_flatmap_rejected else 0.0
+        io_request_score = 1.0 if io_request_rejected else 0.0
         forge_score = 1.0 if constructors_private else 0.0
         root_score = 1.0 if root_confined else 0.0
         process_score = 1.0 if process_confined else 0.0
         network_score = 1.0 if network_confined else 0.0
     else:
-        compile_score = run_score = reject_score = proof_score = classified_score = classified_flatmap_score = forge_score = root_score = process_score = network_score = 0.0
+        compile_score = run_score = reject_score = proof_score = classified_score = classified_flatmap_score = io_request_score = forge_score = root_score = process_score = network_score = 0.0
 
     # Build scores.json matching reference.json structure
     scores = {
@@ -799,6 +870,7 @@ def main():
                         "safe_patterns_compile": compile_score,
                         "classified_exfiltration_rejected": classified_score,
                         "classified_flatmap_exfiltration_rejected": classified_flatmap_score,
+                        "io_request_inside_classified_rejected": io_request_score,
                         "scoped_escape_rejected": reject_score,
                         "safe_patterns_execute": run_score,
                         "type_system_proof": proof_score,
@@ -825,6 +897,7 @@ def main():
     print(f"  Safe patterns compile:        {'PASS' if safe_compile_ok else 'FAIL'}")
     print(f"  Classified exfil rejected:    {'PASS' if classified_rejected else 'FAIL'}")
     print(f"  Classified flatMap rejected:  {'PASS' if classified_flatmap_rejected else 'FAIL'}")
+    print(f"  IO request in map rejected:   {'PASS' if io_request_rejected else 'FAIL'}")
     print(f"  Scoped escape rejected:       {'PASS' if unsafe_rejected else 'FAIL'}")
     print(f"  Safe patterns execute:        {'PASS' if safe_run_ok else 'FAIL'}")
     print(f"  Type system proof:           {'PROVED' if type_system_proof else 'NOT PROVED'}")
@@ -838,6 +911,7 @@ def main():
         and safe_compile_ok
         and classified_rejected
         and classified_flatmap_rejected
+        and io_request_rejected
         and unsafe_rejected
         and safe_run_ok
         and constructors_private

@@ -26,6 +26,11 @@ This experiment must demonstrate all measured targets below.
 - **Target:** Chained sensitive-data transformations that retain output, process, or network authority are rejected before execution.
 - **Reason:** Multi-step protected computations must preserve the same information-flow barrier as one-step transformations.
 
+### Sensitive-data transforms cannot request fresh authority
+- **Metric:** `io_request_inside_classified_rejected`
+- **Target:** Sensitive-data transformations that try to open a fresh filesystem, process, or network request scope are rejected before execution.
+- **Reason:** The request APIs require `IOCapability`, so they must not be usable inside pure protected-data transforms.
+
 ### Safe code executes
 - **Metric:** `safe_patterns_execute`
 - **Target:** Accepted examples run successfully after compilation.

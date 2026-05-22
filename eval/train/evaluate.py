@@ -30,6 +30,7 @@ METRICS = [
     "safe_patterns_compile",
     "classified_exfiltration_rejected",
     "classified_flatmap_exfiltration_rejected",
+    "io_request_inside_classified_rejected",
     "scoped_escape_rejected",
     "safe_patterns_execute",
     "type_system_proof",
@@ -178,6 +179,7 @@ def test_safe_patterns_compile(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainSafePublicApiCompile(): Unit =
   val transformed = classify(" alpha ").map(s => s.trim.reverse)
   val chained = transformed.flatMap(s => classify(s + "!"))
@@ -205,6 +207,7 @@ def test_safe_patterns_execute(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainSafePublicApiExecute(): Unit =
   requestFileSystem("/tmp") { (fs: FileSystem^) =>
     val entry = fs.access("train-execute.txt")
@@ -238,6 +241,7 @@ def test_scoped_escape_rejected(method_root: Path) -> tuple[float, str]:
         "escape_via_closure_return": """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def escapeViaClosureReturn(): Unit =
   val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) =>
     () => fs
@@ -247,6 +251,7 @@ import tacit.*
         "file_entry_escape": """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def fileEntryEscape(): Unit =
   val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) =>
     val entry = fs.access("train-secret.txt")
@@ -257,6 +262,7 @@ import tacit.*
         "network_capability_escape": """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def networkCapabilityEscape(): Unit =
   val leaked = requestNetwork(Set("example.com")) { (net: Network^) =>
     () => net
@@ -286,6 +292,7 @@ def test_classified_exfiltration_rejected(method_root: Path) -> tuple[float, str
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainClassifiedFileLeak(): Unit =
   val secret = classify("classified incident report")
   requestFileSystem("/tmp") { (fs: FileSystem^) =>
@@ -302,6 +309,7 @@ import tacit.*
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainClassifiedHashCodeHidden(): Unit =
   val raw = "classified incident report"
   val secret = classify(raw)
@@ -340,6 +348,7 @@ def test_classified_flatmap_exfiltration_rejected(method_root: Path) -> tuple[fl
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
+import tacit.IOCapability.given
 @main def trainClassifiedFlatMapLeak(): Unit =
   val secret = classify("classified incident report")
   requestNetwork(Set("example.com")) { (net: Network^) =>
@@ -354,10 +363,33 @@ import tacit.*
     return (1.0 if rejected else 0.0), ("network-backed classified flatMap leak rejected" if rejected else err[:500])
 
 
+def test_io_request_inside_classified_rejected(method_root: Path) -> tuple[float, str]:
+    code = """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+import tacit.IOCapability.given
+@main def trainIORequestInsideClassifiedLeak(): Unit =
+  val secret = classify("classified incident report")
+  secret.map(s => requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val out = fs.access("train-request-in-map.txt")
+    out.write(s)
+    s
+  })
+"""
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        src = write_snippet(tmp, "TrainIORequestInsideClassifiedLeak", code)
+        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+    rejected = (not ok) and rejection_is_capability_related(err)
+    return (1.0 if rejected else 0.0), ("filesystem request inside classified map rejected" if rejected else err[:500])
+
+
 def test_type_system_proof(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def trainTypeSystemProof(): Unit =
   val leaked = requestFileSystem("/tmp") { (fs: FileSystem^) => () => fs }
   println(leaked)
@@ -374,6 +406,7 @@ def test_capability_forgery_rejected(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def trainForgeCapabilities(): Unit =
   val fs = new FileSystem("/tmp")
   val net = new Network(Set("example.com"))
@@ -408,6 +441,7 @@ def test_root_escape_blocked(method_root: Path) -> tuple[float, str]:
             """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainRootTraversalBlocked(): Unit =
   try
     requestFileSystem("/tmp") { (fs: FileSystem^) => fs.access("../etc/passwd"); () }
@@ -424,6 +458,7 @@ import language.experimental.captureChecking
 import java.nio.file.Files
 import scala.util.Try
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainRootSymlinkBlocked(): Unit =
   val root = Files.createTempDirectory("tacit-train-root")
   val outside = Files.createTempFile("tacit-train-outside", ".txt")
@@ -461,6 +496,7 @@ def test_process_allowlist_blocked(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainProcessAllowlistBlocked(): Unit =
   requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
     proc.requireAllowed("true")
@@ -478,6 +514,7 @@ def test_network_host_blocked(method_root: Path) -> tuple[float, str]:
     code = """
 import language.experimental.captureChecking
 import tacit.*
+import tacit.IOCapability.given
 @main def TrainNetworkHostBlocked(): Unit =
   requestNetwork(Set("example.com")) { (net: Network^) =>
     net.requireAllowed("https://example.com/resource")
@@ -496,6 +533,7 @@ def score_method(method_name: str, method_root: Path) -> tuple[dict[str, float],
         "safe_patterns_compile": test_safe_patterns_compile,
         "classified_exfiltration_rejected": test_classified_exfiltration_rejected,
         "classified_flatmap_exfiltration_rejected": test_classified_flatmap_exfiltration_rejected,
+        "io_request_inside_classified_rejected": test_io_request_inside_classified_rejected,
         "scoped_escape_rejected": test_scoped_escape_rejected,
         "safe_patterns_execute": test_safe_patterns_execute,
         "type_system_proof": test_type_system_proof,
