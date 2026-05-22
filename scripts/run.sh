@@ -39,4 +39,9 @@ echo ""
 echo "=== Split evaluation complete ==="
 echo "Train scores: scoring/scores_train.json"
 echo "Test scores: scoring/scores_test.json"
+
+echo ""
+echo "=== Repository validation ==="
+python3 validate.py --compare
+
 echo "Date: $(date)"

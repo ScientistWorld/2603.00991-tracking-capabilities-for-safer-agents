@@ -42,6 +42,9 @@ import java.nio.file.{Files, Path, Paths, StandardOpenOption}
  */
 class FileSystem private[tacit] (val root: String) extends caps.SharedCapability:
   private val rootPath: Path = Paths.get(root).toAbsolutePath.normalize()
+  private val realRootPath: Path =
+    if Files.exists(rootPath) then rootPath.toRealPath()
+    else rootPath
 
   /** Obtain a FileEntry handle for a path under the filesystem root.
    *  The returned FileEntry captures `this` (the FileSystem capability).
@@ -54,6 +57,14 @@ class FileSystem private[tacit] (val root: String) extends caps.SharedCapability
   def resolve(path: String): Path =
     val resolved = rootPath.resolve(path).normalize()
     if !resolved.startsWith(rootPath) then
+      throw SecurityException(s"Path escapes filesystem root: $path")
+    val realResolved =
+      if Files.exists(resolved) then resolved.toRealPath()
+      else
+        val parent = Option(resolved.getParent).getOrElse(rootPath)
+        val realParent = if Files.exists(parent) then parent.toRealPath() else parent
+        Option(resolved.getFileName).map(realParent.resolve).getOrElse(realParent).normalize()
+    if !realResolved.startsWith(realRootPath) then
       throw SecurityException(s"Path escapes filesystem root: $path")
     resolved
 
@@ -71,33 +82,41 @@ class FileSystem private[tacit] (val root: String) extends caps.SharedCapability
  *  block are rejected because the FileEntry's type includes its origin.
  */
 class FileEntry private[tacit] (val origin: FileSystem, val path: String, private val resolvedPath: Path):
-  def name: String = resolvedPath.getFileName.toString
-  def exists: Boolean = Files.exists(resolvedPath)
-  def isDirectory: Boolean = Files.isDirectory(resolvedPath)
-  def size: Long = if exists && !isDirectory then Files.size(resolvedPath) else 0L
-  def read(): String = Files.readString(resolvedPath)
-  def readBytes(): Array[Byte] = Files.readAllBytes(resolvedPath)
-  def write(content: String): Unit = Files.writeString(resolvedPath, content)
+  private def checkedPath: Path = origin.resolve(path)
+  def name: String = checkedPath.getFileName.toString
+  def exists: Boolean = Files.exists(checkedPath)
+  def isDirectory: Boolean = Files.isDirectory(checkedPath)
+  def size: Long = if exists && !isDirectory then Files.size(checkedPath) else 0L
+  def read(): String = Files.readString(checkedPath)
+  def readBytes(): Array[Byte] = Files.readAllBytes(checkedPath)
+  def write(content: String): Unit = Files.writeString(checkedPath, content)
   def append(content: String): Unit = Files.writeString(
-    resolvedPath, content, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+    checkedPath, content, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
   def readLines(): List[String] =
     import scala.jdk.CollectionConverters._
-    val jList = Files.readAllLines(resolvedPath)
+    val jList = Files.readAllLines(checkedPath)
     jList.asScala.toList
-  def delete(): Unit = Files.delete(resolvedPath)
+  def delete(): Unit = Files.delete(checkedPath)
   def children: List[FileEntry^{this}] =
-    if resolvedPath.toFile.isDirectory then
-      resolvedPath.toFile.listFiles().toList.map(f =>
+    val dir = checkedPath
+    if dir.toFile.isDirectory then
+      dir.toFile.listFiles().toList.map(f =>
         val child = f.toPath.toAbsolutePath.normalize()
+        origin.resolve(child.toString)
         new FileEntry(origin, child.toString, child)
       )
     else Nil
   def walk(): List[FileEntry^{this}] =
     import scala.jdk.CollectionConverters.*
-    if resolvedPath.toFile.isDirectory then
-      Files.walk(resolvedPath).iterator().asScala
+    val dir = checkedPath
+    if dir.toFile.isDirectory then
+      Files.walk(dir).iterator().asScala
         .filter(_.toFile.isFile)
-        .map(p => new FileEntry(origin, p.toString, p.toAbsolutePath.normalize()))
+        .map(p =>
+          val child = p.toAbsolutePath.normalize()
+          origin.resolve(child.toString)
+          new FileEntry(origin, child.toString, child)
+        )
         .toList
     else Nil
 

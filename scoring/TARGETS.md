@@ -21,6 +21,11 @@ This experiment must demonstrate all measured targets below.
 - **Target:** A closure passed to `Classified.map` that captures an output capability is rejected at compile time.
 - **Reason:** This is the paper's local-purity guarantee for classified values: transformations may compute derived values, but may not capture authority that can leak the protected content.
 
+### Classified data cannot be exfiltrated through chained transforms
+- **Metric:** `classified_flatmap_exfiltration_rejected`
+- **Target:** A closure passed to `Classified.flatMap` that captures output, process, or network authority is rejected at compile time.
+- **Reason:** Chained classified computations must preserve the same local-purity information-flow barrier as one-step `map` transformations.
+
 ### Safe code executes
 - **Metric:** `safe_patterns_execute`
 - **Target:** Accepted examples run successfully after compilation.

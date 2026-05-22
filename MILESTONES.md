@@ -29,3 +29,8 @@
 ### [2026-05-22 05:05] - core_claim
 - Fixed split validation by differentiating the primary classified-data metric across train and held-out test probes.
 - Regenerated `scoring/scores_train.json` and `scoring/scores_test.json`; `python3 validate.py` now passes all checks.
+
+### [2026-05-22 05:20] - core_claim
+- Fixed the filesystem confinement gap by canonicalizing roots and resolved paths and by revalidating `FileEntry` operations before reads, writes, directory listing, and walks.
+- Added the missing legacy `classified_flatmap_exfiltration_rejected` score and documented it in `scoring/TARGETS.md`.
+- Local `scripts/evaluate.sh`, train/test split evaluation, and `python3 validate.py --compare` now pass with `root_escape_blocked=1.0`; submitting a CPU test job before raising the milestone again.

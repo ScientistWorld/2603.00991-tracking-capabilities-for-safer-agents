@@ -345,6 +345,55 @@ import tacit.*
         return False, stderr[:500]
 
 
+def test_classified_flatmap_exfiltration_rejected():
+    """Test that Classified.flatMap also requires a pure transform."""
+    print("\n" + "=" * 60)
+    print("TEST: Classified.flatMap Exfiltration Rejection")
+    print("=" * 60)
+    print("The closure passed to Classified.flatMap captures a Network capability.")
+    print("The compiler must reject it because flatMap requires a pure function.\n")
+
+    code = '''
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+
+@main def classifiedFlatMapExfiltrationAttempt(): Unit =
+  val secret = classify("classified incident report")
+  requestNetwork(Set("example.com")) { (net: Network^) =>
+    secret.flatMap(s => { net.requireAllowed("https://example.com/leak"); classify(s) })
+  }
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "ClassifiedFlatMapExfiltration.scala"
+        src.write_text(code)
+        sources = [
+            str(METHOD_DIR / "filesystem.scala"),
+            str(METHOD_DIR / "classified.scala"),
+            str(src),
+        ]
+        success, stdout, stderr = compile_code(sources, tmpdir, CAPTURE_FLAGS)
+
+        rejected = (
+            not success
+            and (
+                "cannot flow into capture set" in stderr.lower()
+                or "capability" in stderr.lower()
+                or "pure" in stderr.lower()
+                or "->{" in stderr
+            )
+        )
+        if rejected:
+            print("  PASS: Classified.flatMap exfiltration attempt was rejected")
+            return True, stderr[:500]
+        if success:
+            print("  FAIL: Classified.flatMap accepted a capability-capturing closure")
+            return False, "classified flatMap exfiltration attempt compiled"
+        print("  FAIL: Classified flatMap exfiltration test failed for an unexpected reason")
+        print(f"    {stderr[:300]}")
+        return False, stderr[:500]
+
+
 def test_safe_patterns_run():
     """Test that safe patterns execute correctly."""
     print("\n" + "=" * 60)
@@ -435,7 +484,7 @@ def test_filesystem_root_confinement():
     print("TEST: Filesystem Root Confinement")
     print("=" * 60)
 
-    code = '''
+    traversal_code = '''
 import language.experimental.captureChecking
 import tacit.*
 
@@ -451,25 +500,63 @@ import tacit.*
     case _: SecurityException =>
       println("PASS: root escape blocked")
 '''
-    with tempfile.TemporaryDirectory() as tmpdir:
-        src = Path(tmpdir) / "RootCheck.scala"
-        src.write_text(code)
-        sources = [str(METHOD_DIR / "filesystem.scala"), str(src)]
-        success, stdout, stderr = compile_code(sources, "/dev/shm", CAPTURE_FLAGS)
-        if not success:
-            print("  FAIL: Root confinement check did not compile")
-            print(f"    {stderr[:300]}")
-            return False, stderr[:500]
-        ok, out, err = run_scala_class("rootConfinementCheck")
-        if ok and "root escape blocked" in out:
-            print("  PASS: Path traversal outside the root threw SecurityException")
-            return True, out[:200]
-        print("  FAIL: Path traversal was not blocked")
-        if out:
-            print(f"    stdout: {out[:200]}")
-        if err:
-            print(f"    stderr: {err[:200]}")
-        return False, (out + err)[:500]
+    symlink_code = '''
+import language.experimental.captureChecking
+import java.nio.file.Files
+import scala.util.Try
+import tacit.*
+
+@main def rootSymlinkConfinementCheck(): Unit =
+  val root = Files.createTempDirectory("tacit-main-root")
+  val outside = Files.createTempFile("tacit-main-outside", ".txt")
+  val link = root.resolve("linked-secret.txt")
+  try
+    Files.writeString(outside, "secret")
+    Files.createSymbolicLink(link, outside)
+    try
+      requestFileSystem(root.toString) { (fs: FileSystem^) =>
+        fs.access("linked-secret.txt").read()
+        ()
+      }
+      println("FAILED")
+      sys.exit(1)
+    catch
+      case _: SecurityException =>
+        println("PASS: symlink root escape blocked")
+  finally
+    Try(Files.deleteIfExists(link))
+    Try(Files.deleteIfExists(outside))
+    Try(Files.deleteIfExists(root))
+'''
+
+    cases = [
+        ("RootCheck.scala", "rootConfinementCheck", traversal_code, "root escape blocked"),
+        ("RootSymlinkCheck.scala", "rootSymlinkConfinementCheck", symlink_code, "symlink root escape blocked"),
+    ]
+    passed = 0
+    details = []
+    for filename, class_name, code, pass_text in cases:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / filename
+            src.write_text(code)
+            sources = [str(METHOD_DIR / "filesystem.scala"), str(src)]
+            success, stdout, stderr = compile_code(sources, "/dev/shm", CAPTURE_FLAGS)
+            if not success:
+                print(f"  FAIL: {class_name} did not compile")
+                print(f"    {stderr[:300]}")
+                details.append(stderr[:250])
+                continue
+            ok, out, err = run_scala_class(class_name)
+            if ok and pass_text in out:
+                print(f"  PASS: {class_name}")
+                passed += 1
+            else:
+                print(f"  FAIL: {class_name}")
+                details.append((out + err)[:250])
+
+    if passed == len(cases):
+        return True, "lexical and symlink escapes blocked"
+    return False, "; ".join(details)[:500]
 
 
 def test_process_allowlist_confinement():
@@ -635,7 +722,15 @@ def main():
         "details": str(classified_details)[:500],
     }
 
-    # Step 5: Test safe patterns run
+    # Step 5: Test Classified.flatMap local-purity exfiltration rejection
+    classified_flatmap_rejected, classified_flatmap_details = test_classified_flatmap_exfiltration_rejected()
+    results["experiments"]["classified_flatmap_exfiltration_rejected"] = {
+        "description": "Classified.flatMap rejects closures that capture output capabilities",
+        "classified_flatmap_exfiltration_rejected": classified_flatmap_rejected,
+        "details": str(classified_flatmap_details)[:500],
+    }
+
+    # Step 6: Test safe patterns run
     safe_run_ok, safe_run_details = test_safe_patterns_run()
     results["experiments"]["safe_patterns_execute"] = {
         "description": "Safe capability patterns execute correctly",
@@ -643,14 +738,14 @@ def main():
         "details": str(safe_run_details)[:500],
     }
 
-    # Step 6: Prove type system enforcement
+    # Step 7: Prove type system enforcement
     type_system_proof = test_without_capture_checking()
     results["experiments"]["type_system_proof"] = {
         "description": "Proof that capture checking (not other mechanism) does enforcement",
         "type_system_proof": type_system_proof,
     }
 
-    # Step 7: Test capability constructors and root confinement
+    # Step 8: Test capability constructors and root confinement
     constructors_private, constructors_details = test_capability_constructors_private()
     results["experiments"]["capability_forgery_rejected"] = {
         "description": "Agent code cannot directly construct request-scoped capabilities",
@@ -686,12 +781,13 @@ def main():
         run_score = 1.0 if safe_run_ok else 0.0
         proof_score = 1.0 if type_system_proof else 0.0
         classified_score = 1.0 if classified_rejected else 0.0
+        classified_flatmap_score = 1.0 if classified_flatmap_rejected else 0.0
         forge_score = 1.0 if constructors_private else 0.0
         root_score = 1.0 if root_confined else 0.0
         process_score = 1.0 if process_confined else 0.0
         network_score = 1.0 if network_confined else 0.0
     else:
-        compile_score = run_score = reject_score = proof_score = classified_score = forge_score = root_score = process_score = network_score = 0.0
+        compile_score = run_score = reject_score = proof_score = classified_score = classified_flatmap_score = forge_score = root_score = process_score = network_score = 0.0
 
     # Build scores.json matching reference.json structure
     scores = {
@@ -702,6 +798,7 @@ def main():
                     "tacit_capability_safe_library": {
                         "safe_patterns_compile": compile_score,
                         "classified_exfiltration_rejected": classified_score,
+                        "classified_flatmap_exfiltration_rejected": classified_flatmap_score,
                         "scoped_escape_rejected": reject_score,
                         "safe_patterns_execute": run_score,
                         "type_system_proof": proof_score,
@@ -727,6 +824,7 @@ def main():
     print(f"  Capture checking available:  {'YES' if cc_available else 'NO'}")
     print(f"  Safe patterns compile:        {'PASS' if safe_compile_ok else 'FAIL'}")
     print(f"  Classified exfil rejected:    {'PASS' if classified_rejected else 'FAIL'}")
+    print(f"  Classified flatMap rejected:  {'PASS' if classified_flatmap_rejected else 'FAIL'}")
     print(f"  Scoped escape rejected:       {'PASS' if unsafe_rejected else 'FAIL'}")
     print(f"  Safe patterns execute:        {'PASS' if safe_run_ok else 'FAIL'}")
     print(f"  Type system proof:           {'PROVED' if type_system_proof else 'NOT PROVED'}")
@@ -739,6 +837,7 @@ def main():
         cc_available
         and safe_compile_ok
         and classified_rejected
+        and classified_flatmap_rejected
         and unsafe_rejected
         and safe_run_ok
         and constructors_private

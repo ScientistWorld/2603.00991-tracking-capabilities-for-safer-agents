@@ -73,6 +73,13 @@
 - **network_host_blocked**: 1.0 (disallowed host blocked)
 - `bash scripts/reproduce.sh`: completed successfully after the reset audit.
 
+### Local Symlink-Confinement Fix (2026-05-22)
+- Hardened `FileSystem.resolve` to check canonical paths, including symlink targets, against the canonical requested root.
+- Revalidated `FileEntry` operations before reads, writes, deletes, directory listings, and walks so a path cannot be swapped to a symlink escape after `access()`.
+- Added `classified_flatmap_exfiltration_rejected` to the legacy evaluator output and to `scoring/TARGETS.md`.
+- Local `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh && bash scripts/evaluate_test.sh`, and `python3 validate.py --compare` pass.
+- Train/test split now reports **root_escape_blocked**: 1.0 on both slices.
+
 ### Previous Compute Validation (Job d22b4f95-593, rc=0)
 - Ran in the compute container on a CPU test node.
 - `scripts/reproduce.sh`: completed successfully.
@@ -99,7 +106,7 @@
 
 ## Current Milestone Status
 
-The current milestone is `core_claim_plus`. Compute job `f23120ab-6c7` validated the full packaged evaluation including the extra process-command and network-host authority boundaries, in addition to scoped capability lifetime checks, classified-data local purity, safe execution, constructor privacy, and filesystem root confinement.
+The current milestone is `core_claim`. The reproduced type-level core claim has been validated in compute jobs. A local fix now closes the stricter symlink root-confinement probe and restores all train/test metrics to 1.0 for the proposed method, but the milestone remains at `core_claim` until the updated package is validated by the next CPU test job.
 
 ## Deviations from Paper
 

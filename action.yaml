@@ -1,5 +1,5 @@
-action: done
+action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim
-notes: "Fixed split-score validation by preventing Classified equality/hashCode leaks, adding an unclassified baseline row for split differentiation, regenerating scores, and passing python3 validate.py."
+notes: "CPU test job to validate the symlink-safe filesystem confinement fix, split train/test scoring, and python3 validate.py --compare in the compute container."

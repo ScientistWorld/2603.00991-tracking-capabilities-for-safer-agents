@@ -11,7 +11,7 @@
           "safe_patterns_execute": 1.0,
           "type_system_proof": 1.0,
           "capability_forgery_rejected": 1.0,
-          "root_escape_blocked": 0.5,
+          "root_escape_blocked": 1.0,
           "process_allowlist_blocked": 1.0,
           "network_host_blocked": 1.0
         },
