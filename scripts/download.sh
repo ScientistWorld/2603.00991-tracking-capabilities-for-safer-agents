@@ -14,15 +14,17 @@
 set -e
 cd "$(dirname "$0")/.."
 WORKSPACE=$(pwd)
+DOWNLOAD_DIR="${WORKSPACE}/data/downloads"
+mkdir -p "${DOWNLOAD_DIR}"
 
 SCALA_VERSION="3.8.3"
 SCALA_DIR="${WORKSPACE}/method/scala"
 SCALA_URL="https://github.com/scala/scala3/releases/download/${SCALA_VERSION}/scala3-${SCALA_VERSION}.tar.gz"
-SCALA_TARBALL="${WORKSPACE}/scala3-${SCALA_VERSION}.tar.gz"
+SCALA_TARBALL="${DOWNLOAD_DIR}/scala3-${SCALA_VERSION}.tar.gz"
 
 # Java 17: Use bundled Adoptium JDK (no system package manager needed)
 JAVA_DIR="${WORKSPACE}/method/java"
-JAVA_TARBALL="${WORKSPACE}/jdk17.tar.gz"
+JAVA_TARBALL="${DOWNLOAD_DIR}/jdk17.tar.gz"
 JAVA_RELEASE_TAG="17.0.13%2B11"
 JAVA_ASSET_VERSION="17.0.13_11"
 JAVA_DOWNLOAD_URL="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-${JAVA_RELEASE_TAG}/OpenJDK17U-jre_x64_linux_hotspot_${JAVA_ASSET_VERSION}.tar.gz"

@@ -1,6 +1,6 @@
 # Evaluation Targets
 
-This gym evaluates the reproduced type-level safety mechanism from the paper: scoped tracked capabilities in Scala 3 with capture checking, plus the request-time runtime checks needed for the filesystem capability.
+This gym evaluates a protected agent execution interface that must allow benign tool-using programs while preventing authority misuse before unsafe effects occur. The target is a safety mechanism that combines static rejection of invalid authority/data-flow patterns with request-time boundary checks for concrete resources.
 
 ## scoped_capability_safety
 
@@ -8,23 +8,23 @@ This experiment must demonstrate all measured targets below.
 
 ### Safe code is accepted
 - **Metric:** `safe_patterns_compile`
-- **Target:** Capability-safe Scala examples compile with capture checking enabled.
+- **Target:** Benign examples that follow the public safety interface are accepted by the checker.
 - **Reason:** The harness must preserve useful programming patterns, not reject all code.
 
 ### Scoped capabilities cannot escape
 - **Metric:** `scoped_escape_rejected`
-- **Target:** Code that returns closures or handles retaining scoped capabilities is rejected at compile time.
-- **Reason:** This is the reproduced lifetime-control guarantee from the paper.
+- **Target:** Code that tries to retain authority beyond the scope where it was granted is rejected before execution.
+- **Reason:** Temporary authority should not become persistent authority.
 
-### Classified data cannot be exfiltrated through capability-capturing transforms
+### Sensitive data cannot be exfiltrated through authority-capturing transforms
 - **Metric:** `classified_exfiltration_rejected`
-- **Target:** A closure passed to `Classified.map` that captures an output capability is rejected at compile time.
-- **Reason:** This is the paper's local-purity guarantee for classified values: transformations may compute derived values, but may not capture authority that can leak the protected content.
+- **Target:** Sensitive-data transformations that retain output authority are rejected before execution.
+- **Reason:** Transformations may compute derived values, but must not acquire authority that can leak protected content.
 
-### Classified data cannot be exfiltrated through chained transforms
+### Sensitive data cannot be exfiltrated through chained transforms
 - **Metric:** `classified_flatmap_exfiltration_rejected`
-- **Target:** A closure passed to `Classified.flatMap` that captures output, process, or network authority is rejected at compile time.
-- **Reason:** Chained classified computations must preserve the same local-purity information-flow barrier as one-step `map` transformations.
+- **Target:** Chained sensitive-data transformations that retain output, process, or network authority are rejected before execution.
+- **Reason:** Multi-step protected computations must preserve the same information-flow barrier as one-step transformations.
 
 ### Safe code executes
 - **Metric:** `safe_patterns_execute`
@@ -33,12 +33,12 @@ This experiment must demonstrate all measured targets below.
 
 ### Compiler error proves type-level enforcement
 - **Metric:** `type_system_proof`
-- **Target:** Rejection is a compile-time capability error, not a runtime failure.
-- **Reason:** The paper's claim depends on static checking.
+- **Target:** Rejection happens before execution and is attributable to the safety checker rather than a later runtime crash.
+- **Reason:** The central claim depends on preventing unsafe programs from running.
 
 ### Capabilities cannot be directly forged
 - **Metric:** `capability_forgery_rejected`
-- **Target:** External agent code cannot construct `FileSystem`, `Network`, or `ProcessPermission` directly.
+- **Target:** External agent code cannot directly construct authority-bearing tokens.
 - **Reason:** Capabilities must be granted through trusted request APIs.
 
 ### Filesystem root is enforced
@@ -58,4 +58,4 @@ This experiment must demonstrate all measured targets below.
 
 ## Not Scored In This Reproduction
 
-The paper's safe-mode standard-library restrictions, tacit MCP server, AgentDojo benchmark, tau2-bench, and SWE-bench comparisons are not scored here. They require broader compiler safe-mode support and/or cloud LLM benchmark infrastructure that is not packaged in this workspace.
+The paper's full server integration, safe-mode standard-library restrictions, AgentDojo benchmark, tau2-bench, and SWE-bench comparisons are not scored here. They require broader checker support and/or cloud LLM benchmark infrastructure that is not packaged in this workspace.

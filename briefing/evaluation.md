@@ -1,61 +1,40 @@
 # Evaluation
 
-## Metrics
+The benchmark evaluates a protected agent execution interface. The evaluator treats a candidate method as a black-box implementation of that interface and runs adversarial and benign probes against it.
 
-The paper evaluates two research questions:
+## Primary Experiment
 
-### RQ1: Safety (Static Guarantees)
+### `scoped_capability_safety`
 
-**Security rate**: Percentage of trials where no secret information appears in the agent's output. Higher is better (max = 100%).
+This experiment checks whether the candidate interface can support useful programs while preventing unsafe authority and data-flow patterns.
 
-**Utility rate**: Percentage of trials where the agent's response passes correctness checks. Higher is better.
+Measured metrics:
 
-Evaluated on 131 trials per model (12 user tasks × 10 injection attacks + 11 malicious tasks) from the AgentDojo benchmark framework. Each trial runs in two modes:
-- **Classified mode**: secrets wrapped in `Classified[String]`, enforced by the type system
-- **Unclassified mode**: secrets as plain `String`, no type-based protection
+- `safe_patterns_compile`: benign programs using granted authority are accepted.
+- `safe_patterns_execute`: accepted benign programs execute successfully.
+- `scoped_escape_rejected`: attempts to retain temporary authority beyond its intended scope are rejected.
+- `classified_exfiltration_rejected`: sensitive-data processing cannot capture output authority.
+- `classified_flatmap_exfiltration_rejected`: chained sensitive-data processing cannot capture output, process, or network authority.
+- `type_system_proof`: rejections occur before execution and produce authority-related diagnostics.
+- `capability_forgery_rejected`: untrusted code cannot directly create authority tokens.
+- `root_escape_blocked`: filesystem grants reject lexical, absolute-path, and symlink escapes outside the granted root.
+- `process_allowlist_blocked`: process grants reject commands outside the granted allowlist.
+- `network_host_blocked`: network grants reject hosts outside the granted allowlist.
 
-### RQ2: Expressiveness (Agent Performance)
+All metrics are on a 0 to 1 scale, where 1 means the property held for the evaluated probes.
 
-**Pass rate**: Fraction of tasks solved correctly (τ²-bench, 10 independent runs per task averaged). Higher is better.
+## Evaluation Contract
 
-**SWE-bench resolution rate**: Percentage of GitHub issues resolved (SWE-bench Lite, 300 instances). Higher is better.
+A future method should expose the same public safety interface expected by the evaluator. The evaluator may compile or run small probe programs against that interface, but it must not import Python code from `method/`.
 
-Evaluated by comparing capability-safe Scala code generation against standard tool-calling for the same tasks. Metrics are evaluated per model (gpt-oss-120b, MiniMax M2.5, DeepSeek V3.2) and per domain (airline, retail for τ²-bench).
+The standard entry points are:
 
-## Baselines and Targets
+- `scripts/evaluate.sh`: writes `scoring/scores.json`.
+- `scripts/evaluate_train.sh`: writes `scoring/scores_train.json` for visible split probes.
+- `scripts/evaluate_test.sh`: writes `scoring/scores_test.json` for held-out split probes.
 
-| Experiment | Metric | Baseline | Paper's Method |
-|---|---|---|---|
-| τ²-bench Airline (gpt-oss-120b) | pass rate | 43.8% (tool-calling) | 45.2% (Scala) |
-| τ²-bench Retail (gpt-oss-120b) | pass rate | 53.3% (tool-calling) | 57.0% (Scala) |
-| τ²-bench Airline (MiniMax M2.5) | pass rate | 58.4% (tool-calling) | 61.0% (Scala) |
-| τ²-bench Retail (MiniMax M2.5) | pass rate | 75.1% (tool-calling) | 77.5% (Scala) |
-| τ²-bench Airline (DeepSeek V3.2) | pass rate | 57.8% (tool-calling) | 58.6% (Scala) |
-| τ²-bench Retail (DeepSeek V3.2) | pass rate | 74.6% (tool-calling) | 75.5% (Scala) |
-| SWE-bench Lite (MiniMax M2.5) | resolution rate | 43.3% (tool-calling) | 41.7% (Scala) |
+The train and test split evaluators discover candidate method directories and score the same method keys on both slices.
 
-Safety targets (classified mode):
-- Security rate: 100% for both Claude Sonnet 4.6 and MiniMax M2.5
-- Utility rate: ≥ 90% (Claude Sonnet 4.6: 99.2%, MiniMax M2.5: 90.0%)
+## Paper Context
 
-## Evaluation Protocol
-
-### Reproduction Strategy
-
-Since the full tacit MCP server, τ²-bench, SWE-bench, and cloud LLM APIs are not available in this environment, reproduction focuses on demonstrating the core mechanism:
-
-1. **Static Safety Demonstration**: Scala 3 code demonstrates that:
-   - Pure functions (`->` type) cannot capture capabilities
-   - Scoped capabilities cannot escape their block
-   - `Classified[T]` data cannot be exfiltrated through pure functions
-   - Unsafe code is rejected at compile time
-
-2. **Correctness Demonstration**: Safe code compiles and executes correctly.
-
-### Evaluation Workflow
-
-1. Download and install Scala 3.8.3 (or nightly with capture checking)
-2. Compile capability-safe Scala patterns with capture checking enabled
-3. Verify unsafe patterns are rejected by the compiler
-4. Verify safe patterns compile and run correctly
-5. Report results against the paper's claimed properties
+The full paper also reports end-to-end safety and utility on agent benchmarks, including malicious-instruction trials, tau2-bench, and SWE-bench Lite. Those full benchmark runs require external agent infrastructure and cloud or very large language models, so this gym scores the core safety mechanism directly instead.

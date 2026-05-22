@@ -1,29 +1,36 @@
 # Problem Definition
 
-AI agents that interact with real-world systems through tool calls (via protocols like MCP) pose fundamental safety risks. Agents may misuse tools, causing damage or leaking private information — due to misalignment, prompt injection attacks, hallucinations, or simple errors. A central problem is that tool invocations often occur with little human oversight, so AI-generated execution plans may perform sweeping actions without adequate supervision.
+AI agents increasingly operate external tools such as filesystems, process runners, network clients, databases, and document stores. This creates two coupled safety problems:
 
-Beyond improper tool use, agents risk exposing sensitive data. When agents rely on third-party hosted models (e.g., cloud LLM APIs), private data accessible to the agent may be transmitted to an external, untrusted provider.
+1. Agents may use authority they were not meant to have, keep authority longer than intended, or apply it outside its intended resource boundary.
+2. Agents may read sensitive information and later expose it through an output channel, tool call, or another side effect.
 
-## Why It Matters
+The benchmark problem is to build an agent execution interface that allows useful work while enforcing these safety properties before unsafe behavior can occur.
 
-As agents become ubiquitous and run business processes largely unsupervised, the attack surface grows. Existing defenses (pattern-based permissions, interactive confirmations) cannot provide strong guarantees about information flow — an agent might read a secret in one step and exfiltrate it in a later step, even if each individual step was permitted.
+## Required Safety Properties
 
-A solution is needed that:
-- Prevents entire classes of unsafe behavior at compile time, not runtime
-- Scales across diverse agent deployments without per-deployment manual review
-- Preserves agent utility and expressiveness
+A successful solution must demonstrate the following properties.
 
-## Success Criteria
+### Accepted Benign Work
 
-A successful solution must satisfy **all three** of the following properties:
+Programs that use only granted authority for ordinary allowed work should be accepted and should run successfully. A system that blocks every tool use is not useful.
 
-1. **Capability Safety**: Capabilities (access tokens to resources like files, network, processes) cannot be forged and capability requirements cannot be forgotten. Agents cannot fabricate access rights.
+### No Authority Forgery
 
-2. **Capability Completeness**: Agents interact with the world only through their granted capabilities. All safety-relevant effects are regulated — no hidden backdoors.
+Untrusted agent code must not be able to create its own access rights. All authority must come from the trusted harness or environment.
 
-3. **Local Purity**: The type system can express that specific computations use only a prescribed (possibly empty) set of capabilities. Computations marked as pure cannot perform side effects (write files, send network requests, etc.).
+### Scoped Authority
 
-Additionally, the solution must:
-- Enable productive work with sensitive data (not just blocking access)
-- Not significantly degrade agent task performance compared to unrestricted tool-calling
-- Provide a practical interface that agents can generate (typed code vs. raw tool calls)
+Temporary authority granted for a request must not escape that request. For example, an agent should not be able to return a closure, object, or handle that keeps access after the grant has ended.
+
+### Sensitive-Data Non-Exfiltration
+
+Agent code may compute derived values from sensitive data, but it must not combine sensitive-data processing with output, network, process, or storage authority in a way that can leak the underlying content.
+
+### Resource Boundary Enforcement
+
+Resource-specific grants must remain bounded. Filesystem access must stay inside the granted root, process execution must stay inside the granted command set, and network access must stay inside the granted host set.
+
+## Non-Goals For This Gym
+
+This workspace does not evaluate end-to-end product task performance on full agent benchmarks. It focuses on the core safety property: whether a submitted execution interface accepts safe programs and rejects or blocks unsafe authority and data-flow patterns.
