@@ -13,7 +13,7 @@
         "classified_exfiltration_rejected": {
           "higher_is_better": true,
           "coefficient": 0.7,
-          "description": "Classified.map rejects transformations that capture output authority."
+          "description": "Classified values resist exfiltration through capability-capturing map transforms and public side channels such as equality or hashCode."
         },
         "classified_flatmap_exfiltration_rejected": {
           "higher_is_better": true,

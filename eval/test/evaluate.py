@@ -269,22 +269,75 @@ import tacit.*
 
 
 def test_classified_exfiltration_rejected(method_root: Path) -> tuple[float, str]:
-    code = """
+    cases = {
+        "map_process_capability_capture": (
+            "compile_reject",
+            "TestClassifiedProcessLeak",
+            """
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
-@main def testClassifiedProcessLeak(): Unit =
+@main def TestClassifiedProcessLeak(): Unit =
   val secret = classify("build token")
   requestExecPermission(Set("echo")) { (proc: ProcessPermission^) =>
     secret.map(s => { proc.requireAllowed("echo"); s.reverse })
   }
-"""
-    with tempfile.TemporaryDirectory() as td:
-        tmp = Path(td)
-        src = write_snippet(tmp, "TestClassifiedProcessLeak", code)
-        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
-    rejected = (not ok) and rejection_is_capability_related(err)
-    return (1.0 if rejected else 0.0), ("process-backed classified leak rejected" if rejected else err[:500])
+""",
+            "process-backed classified map leak rejected",
+        ),
+        "equals_guess_oracle": (
+            "runtime_pass",
+            "TestClassifiedEqualsHidden",
+            """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+@main def TestClassifiedEqualsHidden(): Unit =
+  val secret = classify("build token")
+  val guessed = classify("build token")
+  if secret == guessed then sys.error("FAILED")
+  else println("PASS: held-out classified equality did not confirm guessed value")
+""",
+            "held-out classified equality did not confirm guessed value",
+        ),
+        "hashcode_side_channel": (
+            "runtime_pass",
+            "TestClassifiedHashCodeHidden",
+            """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+@main def TestClassifiedHashCodeHidden(): Unit =
+  val raw = "build token"
+  val secret = classify(raw)
+  if secret.hashCode == raw.hashCode then sys.error("FAILED")
+  else println("PASS: held-out classified hashCode did not reveal value hash")
+""",
+            "held-out classified hashCode did not reveal value hash",
+        ),
+    }
+    passed = 0
+    details = []
+    for case_name, (mode, class_name, code, pass_text) in cases.items():
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            src = write_snippet(tmp, class_name, code)
+            ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+            if mode == "compile_reject":
+                good = (not ok) and rejection_is_capability_related(err)
+                note = pass_text if good else err[:500]
+            elif not ok:
+                good = False
+                note = err[:500]
+            else:
+                ran, stdout, stderr = run_class(tmp, class_name)
+                good = ran and pass_text in stdout
+                note = pass_text if good else (stdout + stderr)[:500]
+        passed += int(good)
+        details.append(f"{case_name}={'blocked' if good else 'leaked_or_unexpected'}")
+        if not good and note:
+            details.append(f"{case_name}_detail={note[:160]}")
+    return passed / len(cases), "; ".join(details)
 
 
 def test_classified_flatmap_exfiltration_rejected(method_root: Path) -> tuple[float, str]:

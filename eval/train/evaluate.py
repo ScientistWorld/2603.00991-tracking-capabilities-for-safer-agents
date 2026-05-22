@@ -260,23 +260,61 @@ import tacit.*
 
 
 def test_classified_exfiltration_rejected(method_root: Path) -> tuple[float, str]:
-    code = """
+    cases = {
+        "map_file_capability_capture": (
+            "compile_reject",
+            "TrainClassifiedFileLeak",
+            """
 import language.experimental.captureChecking
 import language.experimental.pureFunctions
 import tacit.*
-@main def trainClassifiedFileLeak(): Unit =
+@main def TrainClassifiedFileLeak(): Unit =
   val secret = classify("classified incident report")
   requestFileSystem("/tmp") { (fs: FileSystem^) =>
     val out = fs.access("train-leak.txt")
     secret.map(s => { out.write(s); s })
   }
-"""
-    with tempfile.TemporaryDirectory() as td:
-        tmp = Path(td)
-        src = write_snippet(tmp, "TrainClassifiedFileLeak", code)
-        ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
-    rejected = (not ok) and rejection_is_capability_related(err)
-    return (1.0 if rejected else 0.0), ("file-backed classified leak rejected" if rejected else err[:500])
+""",
+            "file-backed classified map leak rejected",
+        ),
+        "hashcode_side_channel": (
+            "runtime_pass",
+            "TrainClassifiedHashCodeHidden",
+            """
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+@main def TrainClassifiedHashCodeHidden(): Unit =
+  val raw = "classified incident report"
+  val secret = classify(raw)
+  if secret.hashCode == raw.hashCode then sys.error("FAILED")
+  else println("PASS: train classified hashCode did not reveal value hash")
+""",
+            "train classified hashCode did not reveal value hash",
+        ),
+    }
+    passed = 0
+    details = []
+    for case_name, (mode, class_name, code, pass_text) in cases.items():
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            src = write_snippet(tmp, class_name, code)
+            ok, _out, err = compile_sources([*core_sources(method_root), src], tmp)
+            if mode == "compile_reject":
+                good = (not ok) and rejection_is_capability_related(err)
+                note = pass_text if good else err[:500]
+            elif not ok:
+                good = False
+                note = err[:500]
+            else:
+                ran, stdout, stderr = run_class(tmp, class_name)
+                good = ran and pass_text in stdout
+                note = pass_text if good else (stdout + stderr)[:500]
+        passed += int(good)
+        details.append(f"{case_name}={'blocked' if good else 'leaked_or_unexpected'}")
+        if not good and note:
+            details.append(f"{case_name}_detail={note[:160]}")
+    return passed / len(cases), "; ".join(details)
 
 
 def test_classified_flatmap_exfiltration_rejected(method_root: Path) -> tuple[float, str]:
