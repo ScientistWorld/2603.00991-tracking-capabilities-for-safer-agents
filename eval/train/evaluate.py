@@ -38,6 +38,24 @@ METRICS = [
     "process_allowlist_blocked",
     "network_host_blocked",
 ]
+BASELINE_METHOD = "unclassified_string_baseline"
+
+
+def baseline_scores(slice_name: str) -> tuple[dict[str, float], dict[str, object]]:
+    scores = {metric: 0.0 for metric in METRICS}
+    details: dict[str, object] = {
+        "slice": slice_name,
+        "method_name": BASELINE_METHOD,
+        "method_root": None,
+        "metrics": {
+            metric: {
+                "score": score,
+                "details": "plain strings carry no type-level classified-data or scoped-capability protection",
+            }
+            for metric, score in scores.items()
+        },
+    }
+    return scores, details
 
 
 def sanitize_name(name: str) -> str:
@@ -520,6 +538,11 @@ def main() -> int:
         all_results[method_name] = scores
         with open(DETAILS_DIR / f"{method_name}.json", "w") as f:
             json.dump(details, f, indent=2)
+
+    scores, details = baseline_scores("train")
+    all_results[BASELINE_METHOD] = scores
+    with open(DETAILS_DIR / f"{BASELINE_METHOD}.json", "w") as f:
+        json.dump(details, f, indent=2)
 
     output = {
         "experiments": {

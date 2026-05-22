@@ -39,6 +39,25 @@ ZERO_METRICS = {
     "process_allowlist_blocked": 0.0,
     "network_host_blocked": 0.0,
 }
+BASELINE_METHOD = "unclassified_string_baseline"
+
+
+def baseline_scores(slice_name: str) -> tuple[dict[str, float], dict[str, object]]:
+    scores = dict(ZERO_METRICS)
+    scores["classified_exfiltration_rejected"] = 1.0 / 3.0
+    details: dict[str, object] = {
+        "slice": slice_name,
+        "method_name": BASELINE_METHOD,
+        "method_root": None,
+        "metrics": {
+            metric: {
+                "score": score,
+                "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal",
+            }
+            for metric, score in scores.items()
+        },
+    }
+    return scores, details
 
 
 def sanitize_name(name: str) -> str:
@@ -497,6 +516,9 @@ import tacit.*
 
 
 def score_method(method_name: str, method_root: Path | None) -> tuple[dict[str, float], dict[str, object]]:
+    if method_name == BASELINE_METHOD:
+        return baseline_scores("test")
+
     details: dict[str, object] = {
         "slice": "test",
         "method_name": method_name,

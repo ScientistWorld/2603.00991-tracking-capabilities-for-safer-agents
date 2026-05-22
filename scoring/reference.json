@@ -57,6 +57,9 @@
         }
       },
       "results": {
+        "unclassified_string_baseline": {
+          "type": "baseline"
+        },
         "tacit_capability_safe_library": {
           "type": "proposed",
           "safe_patterns_compile": 1.0,

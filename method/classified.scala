@@ -80,9 +80,9 @@ class ClassifiedRef[+T](private val value: T) extends Classified[T]:
     op(value)
   override def toString: String = "Classified(***)"
   override def equals(other: Any): Boolean = other match
-    case that: ClassifiedRef[?] => this.value == that.value
+    case that: ClassifiedRef[?] => this.eq(that)
     case _ => false
-  override def hashCode: Int = value.hashCode
+  override def hashCode: Int = 0x5afe
 
 // =============================================================================
 // Factory methods
