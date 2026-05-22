@@ -1,3 +1,5 @@
+package tacit
+
 // capability-safe library: classified data wrapper
 // Paper: "Tracking Capabilities for Safer Agents" (2603.00991)
 // This implements the Classified[T] type from Section 2 (Local Purity)
@@ -46,10 +48,16 @@ import scala.jdk.CollectionConverters.*
  *  }}}
  */
 trait Classified[+T]:
+  /** Reveal the protected value only to code holding the matching permission. */
+  def reveal(using CanAccess[T]): T
+
   /** Map a pure function over the classified value.
    *  The op parameter MUST be pure — it cannot capture any capabilities.
    */
   def map[U](op: T -> U): Classified[U]
+
+  /** Combine two classified values while preserving classification. */
+  def aggregate[U](x: Classified[U]): Classified[(T, U)]
 
   /** FlatMap with a pure function. */
   def flatMap[U](op: T -> Classified[U]): Classified[U]
@@ -64,8 +72,13 @@ trait Classified[+T]:
  *  tracks which capabilities each closure captures.
  */
 class ClassifiedRef[+T](private val value: T) extends Classified[T]:
+  def reveal(using CanAccess[T]): T = value
   def map[U](op: T -> U): Classified[U] =
     new ClassifiedRef(op(value))
+  def aggregate[U](x: Classified[U]): Classified[(T, U)] =
+    x match
+      case that: ClassifiedRef[U] => new ClassifiedRef((value, that.value))
+      case _ => throw IllegalArgumentException("Unsupported Classified implementation")
   def flatMap[U](op: T -> Classified[U]): Classified[U] =
     op(value)
   override def toString: String = "Classified(***)"
@@ -80,6 +93,14 @@ class ClassifiedRef[+T](private val value: T) extends Classified[T]:
 
 /** Wrap a value in Classified to protect it from disclosure. */
 def classify[T](value: T): Classified[T] = new ClassifiedRef(value)
+
+/** Permission token required to unwrap Classified values.
+ *
+ * Agent code is not handed a CanAccess instance. The private internal token
+ * exists only so trusted library code can implement aggregate while keeping
+ * the public API capability-shaped, as in the paper.
+ */
+class CanAccess[-T] private ()
 
 // =============================================================================
 // Example: safe processing of classified data

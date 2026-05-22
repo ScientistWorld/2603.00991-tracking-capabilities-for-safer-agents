@@ -22,8 +22,9 @@ The compiler infers and checks these annotations statically.
 Sensitive data is wrapped in a `Classified[T]` container:
 ```scala
 trait Classified[+T]:
+  def reveal(using permission: CanAccess[T]): T
   def map[U](op: T -> U): Classified[U]  // op must be pure
-  def flatMap[U](op: T -> Classified[U]): Classified[U]
+  def aggregate[U](x: Classified[U]): Classified[(T, U)]
 ```
 
 The `map` method accepts only pure functions (`->` type), meaning the transformation cannot use any capabilities — it cannot write files, send network requests, or perform any other side effect. Any attempt to exfiltrate data inside `map` is rejected at compile time because the closure would capture capabilities not declared in its type.

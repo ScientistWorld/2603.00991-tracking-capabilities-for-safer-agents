@@ -2,6 +2,7 @@
 // These demonstrate correct usage of the capability-safe library.
 
 import language.experimental.captureChecking
+import tacit.IOCapability
 
 // =============================================================================
 // Test 1: Scoped FileSystem access (SAFE)

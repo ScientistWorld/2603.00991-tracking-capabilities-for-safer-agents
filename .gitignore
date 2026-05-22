@@ -219,3 +219,7 @@ python_wheels/
 *.bundle
 *.bundle.lock
 core.[0-9]*
+
+# Bundled toolchain payloads fetched by scripts/download.sh.
+method/java/lib/modules
+method/scala/libexec/scala-cli.jar

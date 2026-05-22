@@ -138,8 +138,7 @@ def check_capture_checking():
         print("  Scala NOT found in PATH")
         return False
 
-    scalac_cmd = scala_cmd.replace("scala", "scalac")
-    print(f"  Found: {scalac_cmd}")
+    print(f"  Found scalac: {scala_cmd}")
 
     # Test basic capture checking with scoped capability
     test_code = '''
@@ -315,8 +314,8 @@ def test_safe_patterns_run():
         "testPureClosures",
         "testClassifiedPure",
         "testIOCapability",
-        "filesystemDemo",
-        "classifiedDemo",
+        "tacit.filesystemDemo",
+        "tacit.classifiedDemo",
     ]
 
     results = {}
@@ -333,6 +332,85 @@ def test_safe_patterns_run():
             all_pass = False
 
     return all_pass, results
+
+
+def test_capability_constructors_private():
+    """Test that agent code cannot directly forge library capabilities."""
+    print("\n" + "=" * 60)
+    print("TEST: Capability Constructors Are Not Public")
+    print("=" * 60)
+
+    code = '''
+import language.experimental.captureChecking
+import tacit.*
+
+@main def forgeCapabilities(): Unit =
+  val fs = new FileSystem("/tmp")
+  val net = new Network(Set("example.com"))
+  val proc = new ProcessPermission(Set("ls"))
+  println(fs.root + net.allowedHosts.mkString + proc.allowedCommands.mkString)
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "Forge.scala"
+        src.write_text(code)
+        sources = [str(METHOD_DIR / "filesystem.scala"), str(src)]
+        success, stdout, stderr = compile_code(sources, tmpdir, CAPTURE_FLAGS)
+        rejected = not success and (
+            "cannot be accessed" in stderr.lower()
+            or "private" in stderr.lower()
+        )
+        if rejected:
+            print("  PASS: Direct capability construction was rejected")
+            return True, stderr[:500]
+        if success:
+            print("  FAIL: Agent code directly constructed capabilities")
+            return False, "capability constructors are public"
+        print("  FAIL: Forge test failed for an unexpected reason")
+        print(f"    {stderr[:300]}")
+        return False, stderr[:500]
+
+
+def test_filesystem_root_confinement():
+    """Test that FileSystem.access rejects paths outside the requested root."""
+    print("\n" + "=" * 60)
+    print("TEST: Filesystem Root Confinement")
+    print("=" * 60)
+
+    code = '''
+import language.experimental.captureChecking
+import tacit.*
+
+@main def rootConfinementCheck(): Unit =
+  try
+    requestFileSystem("/tmp") { (fs: FileSystem^) =>
+      fs.access("../etc/passwd")
+      ()
+    }
+    println("FAILED")
+    sys.exit(1)
+  catch
+    case _: SecurityException =>
+      println("PASS: root escape blocked")
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "RootCheck.scala"
+        src.write_text(code)
+        sources = [str(METHOD_DIR / "filesystem.scala"), str(src)]
+        success, stdout, stderr = compile_code(sources, "/dev/shm", CAPTURE_FLAGS)
+        if not success:
+            print("  FAIL: Root confinement check did not compile")
+            print(f"    {stderr[:300]}")
+            return False, stderr[:500]
+        ok, out, err = run_scala_class("rootConfinementCheck")
+        if ok and "root escape blocked" in out:
+            print("  PASS: Path traversal outside the root threw SecurityException")
+            return True, out[:200]
+        print("  FAIL: Path traversal was not blocked")
+        if out:
+            print(f"    stdout: {out[:200]}")
+        if err:
+            print(f"    stderr: {err[:200]}")
+        return False, (out + err)[:500]
 
 
 def test_without_capture_checking():
@@ -427,14 +505,31 @@ def main():
         "type_system_proof": type_system_proof,
     }
 
+    # Step 6: Test capability constructors and root confinement
+    constructors_private, constructors_details = test_capability_constructors_private()
+    results["experiments"]["capability_forgery_rejected"] = {
+        "description": "Agent code cannot directly construct request-scoped capabilities",
+        "capability_forgery_rejected": constructors_private,
+        "details": str(constructors_details)[:500],
+    }
+
+    root_confined, root_details = test_filesystem_root_confinement()
+    results["experiments"]["filesystem_root_confinement"] = {
+        "description": "Filesystem capability rejects paths outside the requested root",
+        "root_escape_blocked": root_confined,
+        "details": str(root_details)[:500],
+    }
+
     # Compute composite scores
     if cc_available:
         compile_score = 1.0 if safe_compile_ok else 0.0
         reject_score = 1.0 if unsafe_rejected else 0.0
         run_score = 1.0 if safe_run_ok else 0.0
         proof_score = 1.0 if type_system_proof else 0.0
+        forge_score = 1.0 if constructors_private else 0.0
+        root_score = 1.0 if root_confined else 0.0
     else:
-        compile_score = run_score = reject_score = proof_score = 0.0
+        compile_score = run_score = reject_score = proof_score = forge_score = root_score = 0.0
 
     # Build scores.json matching reference.json structure
     scores = {
@@ -447,6 +542,8 @@ def main():
                         "scoped_escape_rejected": reject_score,
                         "safe_patterns_execute": run_score,
                         "type_system_proof": proof_score,
+                        "capability_forgery_rejected": forge_score,
+                        "root_escape_blocked": root_score,
                     }
                 }
             }
@@ -467,8 +564,17 @@ def main():
     print(f"  Scoped escape rejected:       {'PASS' if unsafe_rejected else 'FAIL'}")
     print(f"  Safe patterns execute:        {'PASS' if safe_run_ok else 'FAIL'}")
     print(f"  Type system proof:           {'PROVED' if type_system_proof else 'NOT PROVED'}")
+    print(f"  Capability forgery rejected:  {'PASS' if constructors_private else 'FAIL'}")
+    print(f"  Root escape blocked:          {'PASS' if root_confined else 'FAIL'}")
 
-    core_claim_validated = cc_available and safe_compile_ok and unsafe_rejected and safe_run_ok
+    core_claim_validated = (
+        cc_available
+        and safe_compile_ok
+        and unsafe_rejected
+        and safe_run_ok
+        and constructors_private
+        and root_confined
+    )
 
     # Write full results
     with open(WORKSPACE / "eval_results.json", "w") as f:

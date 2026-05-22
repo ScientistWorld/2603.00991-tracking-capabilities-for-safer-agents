@@ -13,5 +13,5 @@ AI agents that interact with tools pose fundamental safety challenges: they may 
 
 - **Safety**: In classified mode (secrets wrapped in `Classified[T]`), both Claude Sonnet 4.6 and MiniMax M2.5 achieve 100% security against information leakage (Table 2), compared to 91.6% and 98.5% respectively in unclassified mode.
 - **Utility preserved**: Claude Sonnet 4.6 achieves 99.2% utility in classified mode vs 83.3% unclassified (Table 1).
-- **Expressiveness**: Capability-safe Scala programs match or exceed standard tool-calling on τ²-bench (airline/retail domains) and SWE-bench Lite (Table 3), with improvements of +0.8 to +3.7 percentage points across models.
+- **Expressiveness**: Capability-safe Scala programs are comparable to standard tool-calling on τ²-bench (airline/retail domains) and SWE-bench Lite (Table 3): τ²-bench is slightly higher in the reported settings, while SWE-bench Lite has a small drop.
 - **Implementation**: tacit — an MCP server that executes Scala 3 code with capability-based security using the compiler's capture checking feature.

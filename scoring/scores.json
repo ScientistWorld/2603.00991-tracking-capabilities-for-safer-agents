@@ -7,7 +7,9 @@
           "safe_patterns_compile": 1.0,
           "scoped_escape_rejected": 1.0,
           "safe_patterns_execute": 1.0,
-          "type_system_proof": 1.0
+          "type_system_proof": 1.0,
+          "capability_forgery_rejected": 1.0,
+          "root_escape_blocked": 1.0
         }
       }
     }

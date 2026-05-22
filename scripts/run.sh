@@ -8,7 +8,7 @@
 #
 # The script:
 # 1. Verifies Scala and Java are available
-# 2. Runs the evaluation (compile-time capture checking + execution tests)
+# 2. Runs the evaluation (compile-time capture checking, authority checks, and execution tests)
 # 3. Writes scores to scoring/scores.json
 
 set -e

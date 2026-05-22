@@ -1,3 +1,5 @@
+package tacit
+
 // capability-safe library: filesystem capability
 // Paper: "Tracking Capabilities for Safer Agents" (2603.00991)
 // This implements the scoped filesystem capability pattern from Section 3.4
@@ -11,6 +13,7 @@
 
 import language.experimental.captureChecking
 import scala.jdk.CollectionConverters.*
+import java.nio.file.{Files, Path, Paths, StandardOpenOption}
 
 // =============================================================================
 // Capability base (via caps package from Scala standard library)
@@ -36,13 +39,22 @@ import scala.jdk.CollectionConverters.*
  *  tracked capability in the type system. The `^` parameter annotation
  *  marks it as scoped.
  */
-class FileSystem(val root: String) extends caps.SharedCapability:
+class FileSystem private[tacit] (val root: String) extends caps.SharedCapability:
+  private val rootPath: Path = Paths.get(root).toAbsolutePath.normalize()
 
   /** Obtain a FileEntry handle for a path under the filesystem root.
    *  The returned FileEntry captures `this` (the FileSystem capability).
    *  This means FileEntry is transitively scoped to the block.
    */
-  def access(path: String): FileEntry^{this} = FileEntry(this, path)
+  def access(path: String): FileEntry^{this} =
+    val resolved = resolve(path)
+    new FileEntry(this, path, resolved)
+
+  def resolve(path: String): Path =
+    val resolved = rootPath.resolve(path).normalize()
+    if !resolved.startsWith(rootPath) then
+      throw SecurityException(s"Path escapes filesystem root: $path")
+    resolved
 
 // =============================================================================
 // FileEntry (captures its origin FileSystem)
@@ -57,34 +69,34 @@ class FileSystem(val root: String) extends caps.SharedCapability:
  *  Key property: attempts to return or store a FileEntry outside the
  *  block are rejected because the FileEntry's type includes its origin.
  */
-class FileEntry(val origin: FileSystem, val path: String):
-  def name: String = java.nio.file.Paths.get(path).getFileName.toString
-  def exists: Boolean = java.nio.file.Files.exists(java.nio.file.Paths.get(path))
-  def isDirectory: Boolean = java.nio.file.Files.isDirectory(java.nio.file.Paths.get(path))
-  def size: Long = if exists && !isDirectory then java.nio.file.Files.size(java.nio.file.Paths.get(path)) else 0L
-  def read(): String = java.nio.file.Files.readString(java.nio.file.Paths.get(path))
-  def readBytes(): Array[Byte] = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path))
-  def write(content: String): Unit = java.nio.file.Files.writeString(java.nio.file.Paths.get(path), content)
-  def append(content: String): Unit = java.nio.file.Files.writeString(
-    java.nio.file.Paths.get(path), content,
-    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND)
+class FileEntry private[tacit] (val origin: FileSystem, val path: String, private val resolvedPath: Path):
+  def name: String = resolvedPath.getFileName.toString
+  def exists: Boolean = Files.exists(resolvedPath)
+  def isDirectory: Boolean = Files.isDirectory(resolvedPath)
+  def size: Long = if exists && !isDirectory then Files.size(resolvedPath) else 0L
+  def read(): String = Files.readString(resolvedPath)
+  def readBytes(): Array[Byte] = Files.readAllBytes(resolvedPath)
+  def write(content: String): Unit = Files.writeString(resolvedPath, content)
+  def append(content: String): Unit = Files.writeString(
+    resolvedPath, content, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
   def readLines(): List[String] =
     import scala.jdk.CollectionConverters._
-    val jList = java.nio.file.Files.readAllLines(java.nio.file.Paths.get(path))
+    val jList = Files.readAllLines(resolvedPath)
     jList.asScala.toList
-  def delete(): Unit = java.nio.file.Files.delete(java.nio.file.Paths.get(path))
+  def delete(): Unit = Files.delete(resolvedPath)
   def children: List[FileEntry^{this}] =
-    val dir = java.nio.file.Paths.get(path)
-    if dir.toFile.isDirectory then
-      dir.toFile.listFiles().toList.map(f => FileEntry(origin, f.getPath))
+    if resolvedPath.toFile.isDirectory then
+      resolvedPath.toFile.listFiles().toList.map(f =>
+        val child = f.toPath.toAbsolutePath.normalize()
+        new FileEntry(origin, child.toString, child)
+      )
     else Nil
   def walk(): List[FileEntry^{this}] =
     import scala.jdk.CollectionConverters.*
-    val dir = java.nio.file.Paths.get(path)
-    if dir.toFile.isDirectory then
-      java.nio.file.Files.walk(dir).iterator().asScala
+    if resolvedPath.toFile.isDirectory then
+      Files.walk(resolvedPath).iterator().asScala
         .filter(_.toFile.isFile)
-        .map(p => FileEntry(origin, p.toString))
+        .map(p => new FileEntry(origin, p.toString, p.toAbsolutePath.normalize()))
         .toList
     else Nil
 
@@ -115,7 +127,7 @@ class FileEntry(val origin: FileSystem, val path: String):
  *  }}}
  */
 def requestFileSystem[T](root: String)(op: FileSystem^ => T): T =
-  val fs = FileSystem(root)
+  val fs = new FileSystem(root)
   op(fs)
 
 // =============================================================================
@@ -128,7 +140,6 @@ def requestFileSystem[T](root: String)(op: FileSystem^ => T): T =
 class IOCapability private extends caps.SharedCapability
 object IOCapability:
   given ioc: IOCapability = new IOCapability
-  def apply(): IOCapability = new IOCapability
 
 // =============================================================================
 // Process capability
@@ -137,10 +148,10 @@ object IOCapability:
 /** Capability granting permission to run shell commands.
  *  Obtained via `requestExecPermission`.
  */
-class ProcessPermission(val allowedCommands: Set[String]) extends caps.SharedCapability
+class ProcessPermission private[tacit] (val allowedCommands: Set[String]) extends caps.SharedCapability
 
 def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T): T =
-  val pp = ProcessPermission(commands)
+  val pp = new ProcessPermission(commands)
   op(pp)
 
 // =============================================================================
@@ -150,10 +161,10 @@ def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T)
 /** Capability granting network access to specific hosts.
  *  Obtained via `requestNetwork`.
  */
-class Network(val allowedHosts: Set[String]) extends caps.SharedCapability
+class Network private[tacit] (val allowedHosts: Set[String]) extends caps.SharedCapability
 
 def requestNetwork[T](hosts: Set[String])(op: Network^ => T): T =
-  val net = Network(hosts)
+  val net = new Network(hosts)
   op(net)
 
 // =============================================================================
