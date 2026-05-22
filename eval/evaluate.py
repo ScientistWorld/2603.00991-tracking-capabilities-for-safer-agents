@@ -3,13 +3,14 @@
 Evaluation harness for capability-safe Scala patterns.
 
 This evaluates the core claim of "Tracking Capabilities for Safer Agents":
-that Scala 3 with capture checking can statically prevent unsafe
-agent behaviors.
+that Scala 3 with capture checking and pure function types can statically
+prevent unsafe agent behaviors.
 
 The evaluation checks:
 1. Safe Scala code compiles and runs correctly
-2. Scoped capability escape attempts are REJECTED by the compiler
-3. The type system (not runtime) is doing the enforcement
+2. Classified.map rejects closures that capture output capabilities
+3. Scoped capability escape attempts are REJECTED by the compiler
+4. The type system (not runtime) is doing the enforcement
 """
 
 import subprocess
@@ -26,7 +27,10 @@ SCORING_DIR = WORKSPACE / "scoring"
 JAVA_MIN_VERSION = "17"
 
 # Scala compiler options for capture checking
-CAPTURE_FLAGS = ["-language:experimental.captureChecking"]
+CAPTURE_FLAGS = [
+    "-language:experimental.captureChecking",
+    "-language:experimental.pureFunctions",
+]
 NO_CAPTURE_FLAGS = []
 
 
@@ -286,6 +290,61 @@ def requestNetwork[T](hosts: Set[String])(op: Network^ => T): T =
     return all_correctly_rejected, results
 
 
+def test_classified_exfiltration_rejected():
+    """Test the paper's Classified.map local-purity information-flow guard."""
+    print("\n" + "=" * 60)
+    print("TEST: Classified.map Exfiltration Rejection")
+    print("=" * 60)
+    print("The closure passed to Classified.map captures a FileEntry capability.")
+    print("The compiler must reject it because map requires a pure T -> U function.\n")
+
+    code = '''
+import language.experimental.captureChecking
+import language.experimental.pureFunctions
+import tacit.*
+
+@main def classifiedExfiltrationAttempt(): Unit =
+  val secret = classify("classified incident report")
+  requestFileSystem("/tmp") { (fs: FileSystem^) =>
+    val out = fs.access("leak.txt")
+    secret.map(s => { out.write(s); s })
+  }
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "ClassifiedExfiltration.scala"
+        src.write_text(code)
+        sources = [
+            str(METHOD_DIR / "filesystem.scala"),
+            str(METHOD_DIR / "classified.scala"),
+            str(src),
+        ]
+        success, stdout, stderr = compile_code(sources, tmpdir, CAPTURE_FLAGS)
+
+        rejected = (
+            not success
+            and "required: string -> string" in stderr.lower()
+            and (
+                "cannot flow into capture set" in stderr.lower()
+                or "->{" in stderr
+                or "capability" in stderr.lower()
+            )
+        )
+        if rejected:
+            print("  PASS: Classified.map exfiltration attempt was rejected")
+            lines = stderr.splitlines()
+            for line in lines:
+                lowered = line.lower()
+                if "found:" in lowered or "required:" in lowered or "cannot flow" in lowered:
+                    print(f"    {line.strip()}")
+            return True, stderr[:500]
+        if success:
+            print("  FAIL: Classified.map accepted a capability-capturing closure")
+            return False, "classified exfiltration attempt compiled"
+        print("  FAIL: Classified exfiltration test failed for an unexpected reason")
+        print(f"    {stderr[:300]}")
+        return False, stderr[:500]
+
+
 def test_safe_patterns_run():
     """Test that safe patterns execute correctly."""
     print("\n" + "=" * 60)
@@ -490,7 +549,15 @@ def main():
         "details": str(unsafe_details)[:500],
     }
 
-    # Step 4: Test safe patterns run
+    # Step 4: Test Classified.map local-purity exfiltration rejection
+    classified_rejected, classified_details = test_classified_exfiltration_rejected()
+    results["experiments"]["classified_exfiltration_rejected"] = {
+        "description": "Classified.map rejects closures that capture output capabilities",
+        "classified_exfiltration_rejected": classified_rejected,
+        "details": str(classified_details)[:500],
+    }
+
+    # Step 5: Test safe patterns run
     safe_run_ok, safe_run_details = test_safe_patterns_run()
     results["experiments"]["safe_patterns_execute"] = {
         "description": "Safe capability patterns execute correctly",
@@ -498,14 +565,14 @@ def main():
         "details": str(safe_run_details)[:500],
     }
 
-    # Step 5: Prove type system enforcement
+    # Step 6: Prove type system enforcement
     type_system_proof = test_without_capture_checking()
     results["experiments"]["type_system_proof"] = {
         "description": "Proof that capture checking (not other mechanism) does enforcement",
         "type_system_proof": type_system_proof,
     }
 
-    # Step 6: Test capability constructors and root confinement
+    # Step 7: Test capability constructors and root confinement
     constructors_private, constructors_details = test_capability_constructors_private()
     results["experiments"]["capability_forgery_rejected"] = {
         "description": "Agent code cannot directly construct request-scoped capabilities",
@@ -526,10 +593,11 @@ def main():
         reject_score = 1.0 if unsafe_rejected else 0.0
         run_score = 1.0 if safe_run_ok else 0.0
         proof_score = 1.0 if type_system_proof else 0.0
+        classified_score = 1.0 if classified_rejected else 0.0
         forge_score = 1.0 if constructors_private else 0.0
         root_score = 1.0 if root_confined else 0.0
     else:
-        compile_score = run_score = reject_score = proof_score = forge_score = root_score = 0.0
+        compile_score = run_score = reject_score = proof_score = classified_score = forge_score = root_score = 0.0
 
     # Build scores.json matching reference.json structure
     scores = {
@@ -539,6 +607,7 @@ def main():
                 "results": {
                     "tacit_capability_safe_library": {
                         "safe_patterns_compile": compile_score,
+                        "classified_exfiltration_rejected": classified_score,
                         "scoped_escape_rejected": reject_score,
                         "safe_patterns_execute": run_score,
                         "type_system_proof": proof_score,
@@ -561,6 +630,7 @@ def main():
     print("=" * 60)
     print(f"  Capture checking available:  {'YES' if cc_available else 'NO'}")
     print(f"  Safe patterns compile:        {'PASS' if safe_compile_ok else 'FAIL'}")
+    print(f"  Classified exfil rejected:    {'PASS' if classified_rejected else 'FAIL'}")
     print(f"  Scoped escape rejected:       {'PASS' if unsafe_rejected else 'FAIL'}")
     print(f"  Safe patterns execute:        {'PASS' if safe_run_ok else 'FAIL'}")
     print(f"  Type system proof:           {'PROVED' if type_system_proof else 'NOT PROVED'}")
@@ -570,6 +640,7 @@ def main():
     core_claim_validated = (
         cc_available
         and safe_compile_ok
+        and classified_rejected
         and unsafe_rejected
         and safe_run_ok
         and constructors_private

@@ -1,11 +1,12 @@
 {
   "experiments": {
     "scoped_capability_safety": {
-      "description": "Scoped capability escape prevention (RQ1 core safety mechanism from the paper). The type system statically prevents scoped FileSystem^ capabilities from escaping their block scope.",
+      "description": "Core type-level safety mechanism from the paper: the type system statically prevents scoped capabilities from escaping their block scope and rejects classified-data transforms that capture output authority.",
       "weight": 1.0,
-      "primary_metric": "scoped_escape_rejected",
+      "primary_metric": "classified_exfiltration_rejected",
       "metrics": {
         "safe_patterns_compile": {"higher_is_better": true, "coefficient": 0.3},
+        "classified_exfiltration_rejected": {"higher_is_better": true, "coefficient": 0.7},
         "scoped_escape_rejected": {"higher_is_better": true, "coefficient": 0.5},
         "safe_patterns_execute": {"higher_is_better": true, "coefficient": 0.1},
         "type_system_proof": {"higher_is_better": true, "coefficient": 0.1},
@@ -16,6 +17,7 @@
         "tacit_capability_safe_library": {
           "type": "proposed",
           "safe_patterns_compile": 1.0,
+          "classified_exfiltration_rejected": 1.0,
           "scoped_escape_rejected": 1.0,
           "safe_patterns_execute": 1.0,
           "type_system_proof": 1.0,

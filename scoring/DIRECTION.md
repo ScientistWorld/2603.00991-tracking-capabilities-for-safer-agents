@@ -5,7 +5,7 @@ The research direction is type-level enforcement of AI-agent tool safety using t
 Work in scope:
 - Strengthening the Scala capability-safe library.
 - Adding more capability types and resource-boundary checks.
-- Extending the reproduction toward `Classified[T]` local-purity enforcement and safe mode.
+- Extending the reproduction toward broader safe-mode enforcement beyond the current `Classified[T]` local-purity check.
 - Improving compiler-facing examples, diagnostics, and agent self-correction loops.
 - Adding benchmark scenarios that still rely on static capability tracking.
 

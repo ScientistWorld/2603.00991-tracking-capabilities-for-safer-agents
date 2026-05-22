@@ -37,7 +37,7 @@ Check off items as you complete them. Order doesn't matter — work however make
 
 ## Milestones
 - [x] `method_runs` — capability-safe Scala patterns implemented and ready to execute
-- [ ] `core_claim` — classified-data exfiltration prevention validated with capture checking
+- [ ] `core_claim` — classified-data exfiltration prevention validated in the compute container
 - [ ] `core_claim_plus` — additional settings
 - [ ] `secondary_claims`
 - [ ] `majority`

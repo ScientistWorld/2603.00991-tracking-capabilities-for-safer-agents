@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: true
 milestone: method_runs
-notes: "CPU validation of the implemented Scala tracked-capability subset; core_claim remains blocked by Classified.map purity enforcement."
+notes: "CPU validation of core classified-data local-purity and scoped-capability checks after enabling experimental.pureFunctions."

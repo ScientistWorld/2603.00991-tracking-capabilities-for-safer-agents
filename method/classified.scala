@@ -8,13 +8,10 @@ package tacit
 // A pure function has no capabilities and cannot perform side effects.
 // The `->` syntax marks the intent of purity; combined with
 // `-language:experimental.captureChecking`, the compiler tracks
-// captured capabilities and prevents unsafe patterns.
-//
-// Note: In Scala 3.8.3 stable, automatic enforcement of pure function
-// types is experimental. The scoped capability escape prevention IS
-// enforced. The Classified wrapper demonstrates the API design from
-// the paper; the key safety mechanism is the scoped capability pattern
-// (see filesystem.scala) which is enforced at compile time.
+// captured capabilities and prevents unsafe patterns. The evaluation
+// compiles this code with both `experimental.captureChecking` and
+// `experimental.pureFunctions`, which is required for the paper's
+// `Classified.map` local-purity rejection.
 
 import language.experimental.captureChecking
 import scala.jdk.CollectionConverters.*
@@ -118,11 +115,10 @@ class CanAccess[-T] private ()
   val result = secret.flatMap(s => classify(s.length.toString))
   println(s"Length (safe): $result")
 
-  // UNSAFE PATTERN (rejected by capture checking when file capability is used):
-  // val file = FileSystem("/tmp")  // extends caps.SharedCapability
-  // secret.map(s => { file.write(s); s })  // Would be rejected if file
-  //   // captures were checked. In Scala 3.8.3 stable, automatic purity
-  //   // enforcement is experimental; the scoped capability pattern
-  //   // (requestFileSystem) is enforced.
+  // UNSAFE PATTERN (rejected when compiled with pureFunctions):
+  // requestFileSystem("/tmp") { (fs: FileSystem^) =>
+  //   val out = fs.access("leak.txt")
+  //   secret.map(s => { out.write(s); s })
+  // }
 
   println("Demo completed successfully.")

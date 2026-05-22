@@ -16,6 +16,11 @@ This experiment must demonstrate all measured targets below.
 - **Target:** Code that returns closures or handles retaining scoped capabilities is rejected at compile time.
 - **Reason:** This is the reproduced lifetime-control guarantee from the paper.
 
+### Classified data cannot be exfiltrated through capability-capturing transforms
+- **Metric:** `classified_exfiltration_rejected`
+- **Target:** A closure passed to `Classified.map` that captures an output capability is rejected at compile time.
+- **Reason:** This is the paper's local-purity guarantee for classified values: transformations may compute derived values, but may not capture authority that can leak the protected content.
+
 ### Safe code executes
 - **Metric:** `safe_patterns_execute`
 - **Target:** Accepted examples run successfully after compilation.
@@ -38,4 +43,4 @@ This experiment must demonstrate all measured targets below.
 
 ## Not Scored In This Reproduction
 
-The paper's full `Classified[T]` local-purity exfiltration result, safe-mode standard-library restrictions, tacit MCP server, AgentDojo benchmark, tau2-bench, and SWE-bench comparisons are not scored here. They require compiler safe-mode support and/or cloud LLM benchmark infrastructure that is not packaged in this workspace.
+The paper's safe-mode standard-library restrictions, tacit MCP server, AgentDojo benchmark, tau2-bench, and SWE-bench comparisons are not scored here. They require broader compiler safe-mode support and/or cloud LLM benchmark infrastructure that is not packaged in this workspace.

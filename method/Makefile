@@ -7,7 +7,7 @@ SCALAC ?= scalac
 # Compiler flags for capture checking
 # Note: Capture checking is an experimental feature in Scala 3
 # The exact flags depend on the Scala version
-ENABLE_CAPTURE_CHECK = -Xexperimental:capture-checking -language:experimental.captureChecking
+ENABLE_CAPTURE_CHECK = -Xexperimental:capture-checking -language:experimental.captureChecking -language:experimental.pureFunctions
 DISABLE_CAPTURE_CHECK = -Ysafe-init
 
 .PHONY: all test safe unsafe compile-check demo clean
