@@ -233,7 +233,4 @@ Since the full tacit MCP server, τ²-bench, SWE-bench, and cloud LLM APIs are n
 
 # Reproduction Milestones
 
-**Current: method_runs**
-
-## Stop Justification
-- Completed at milestone `none`.
+**Current: done**
