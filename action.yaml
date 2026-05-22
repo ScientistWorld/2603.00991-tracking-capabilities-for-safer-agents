@@ -1,4 +1,4 @@
 action: submit
 gpus: 0
 test: false
-notes: "Run evaluate_train.sh and evaluate_test.sh against the existing final method; populate scoring/scores_{train,test}.json."
+notes: "Re-run split evaluation after tightening root_escape_blocked with symlink traversal subcases."

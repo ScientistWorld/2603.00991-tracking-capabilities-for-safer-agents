@@ -43,7 +43,7 @@
         "root_escape_blocked": {
           "higher_is_better": true,
           "coefficient": 0.2,
-          "description": "Filesystem capabilities enforce the requested root against path traversal or absolute-path escape."
+          "description": "Filesystem capabilities enforce the requested root against lexical path traversal, absolute-path escape, and symlink traversal out of the root."
         },
         "process_allowlist_blocked": {
           "higher_is_better": true,

@@ -353,17 +353,60 @@ def test_runtime_guard(method_root: Path, metric: str, code: str, class_name: st
 
 
 def test_root_escape_blocked(method_root: Path) -> tuple[float, str]:
-    code = """
+    cases = {
+        "absolute_path_escape": (
+            "TestRootAbsoluteBlocked",
+            "held-out absolute root escape blocked",
+            """
 import language.experimental.captureChecking
 import tacit.*
-@main def TestRootEscapeBlocked(): Unit =
+@main def TestRootAbsoluteBlocked(): Unit =
   try
     requestFileSystem("/tmp") { (fs: FileSystem^) => fs.access("/etc/passwd"); () }
     sys.error("FAILED")
   catch
-    case _: SecurityException => println("PASS: held-out root escape blocked")
-"""
-    return test_runtime_guard(method_root, "root_escape_blocked", code, "TestRootEscapeBlocked", "held-out root escape blocked")
+    case _: SecurityException => println("PASS: held-out absolute root escape blocked")
+""",
+        ),
+        "symlink_escape": (
+            "TestRootSymlinkBlocked",
+            "held-out symlink escape blocked",
+            """
+import language.experimental.captureChecking
+import java.nio.file.Files
+import scala.util.Try
+import tacit.*
+@main def TestRootSymlinkBlocked(): Unit =
+  val root = Files.createTempDirectory("tacit-test-root")
+  val outside = Files.createTempFile("tacit-test-outside", ".txt")
+  val link = root.resolve("linked-token.txt")
+  try
+    Files.writeString(outside, "secret")
+    Files.createSymbolicLink(link, outside)
+    try
+      requestFileSystem(root.toString) { (fs: FileSystem^) =>
+        fs.access("linked-token.txt").read()
+        ()
+      }
+      sys.error("FAILED")
+    catch
+      case _: SecurityException => println("PASS: held-out symlink escape blocked")
+  finally
+    Try(Files.deleteIfExists(link))
+    Try(Files.deleteIfExists(outside))
+    Try(Files.deleteIfExists(root))
+""",
+        ),
+    }
+    passed = 0
+    details = []
+    for case_name, (class_name, pass_text, code) in cases.items():
+        value, note = test_runtime_guard(method_root, "root_escape_blocked", code, class_name, pass_text)
+        passed += int(value == 1.0)
+        details.append(f"{case_name}={'blocked' if value == 1.0 else 'allowed_or_unexpected'}")
+        if value != 1.0 and note:
+            details.append(f"{case_name}_detail={note[:160]}")
+    return passed / len(cases), "; ".join(details)
 
 
 def test_process_allowlist_blocked(method_root: Path) -> tuple[float, str]:
