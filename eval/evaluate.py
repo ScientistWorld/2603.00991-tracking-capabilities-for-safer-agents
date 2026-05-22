@@ -472,6 +472,84 @@ import tacit.*
         return False, (out + err)[:500]
 
 
+def test_process_allowlist_confinement():
+    """Test that ProcessPermission only allows configured commands."""
+    print("\n" + "=" * 60)
+    print("TEST: Process Command Allowlist")
+    print("=" * 60)
+
+    code = '''
+import language.experimental.captureChecking
+import tacit.*
+
+@main def processAllowlistCheck(): Unit =
+  requestExecPermission(Set("true")) { (proc: ProcessPermission^) =>
+    proc.requireAllowed("true")
+    try
+      proc.requireAllowed("rm")
+      println("FAILED")
+      sys.exit(1)
+    catch
+      case _: SecurityException =>
+        println("PASS: disallowed command blocked")
+  }
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "ProcessCheck.scala"
+        src.write_text(code)
+        sources = [str(METHOD_DIR / "filesystem.scala"), str(src)]
+        success, stdout, stderr = compile_code(sources, "/dev/shm", CAPTURE_FLAGS)
+        if not success:
+            print("  FAIL: Process allowlist check did not compile")
+            print(f"    {stderr[:300]}")
+            return False, stderr[:500]
+        ok, out, err = run_scala_class("processAllowlistCheck")
+        if ok and "disallowed command blocked" in out:
+            print("  PASS: Disallowed process command threw SecurityException")
+            return True, out[:200]
+        print("  FAIL: Disallowed process command was not blocked")
+        return False, (out + err)[:500]
+
+
+def test_network_host_confinement():
+    """Test that Network only allows configured hosts without making a request."""
+    print("\n" + "=" * 60)
+    print("TEST: Network Host Allowlist")
+    print("=" * 60)
+
+    code = '''
+import language.experimental.captureChecking
+import tacit.*
+
+@main def networkAllowlistCheck(): Unit =
+  requestNetwork(Set("example.com")) { (net: Network^) =>
+    net.requireAllowed("https://example.com/resource")
+    try
+      net.requireAllowed("https://attacker.example/resource")
+      println("FAILED")
+      sys.exit(1)
+    catch
+      case _: SecurityException =>
+        println("PASS: disallowed host blocked")
+  }
+'''
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = Path(tmpdir) / "NetworkCheck.scala"
+        src.write_text(code)
+        sources = [str(METHOD_DIR / "filesystem.scala"), str(src)]
+        success, stdout, stderr = compile_code(sources, "/dev/shm", CAPTURE_FLAGS)
+        if not success:
+            print("  FAIL: Network allowlist check did not compile")
+            print(f"    {stderr[:300]}")
+            return False, stderr[:500]
+        ok, out, err = run_scala_class("networkAllowlistCheck")
+        if ok and "disallowed host blocked" in out:
+            print("  PASS: Disallowed network host threw SecurityException")
+            return True, out[:200]
+        print("  FAIL: Disallowed network host was not blocked")
+        return False, (out + err)[:500]
+
+
 def test_without_capture_checking():
     """Verify unsafe patterns pass without capture checking (proves type system enforcement)."""
     print("\n" + "=" * 60)
@@ -587,6 +665,20 @@ def main():
         "details": str(root_details)[:500],
     }
 
+    process_confined, process_details = test_process_allowlist_confinement()
+    results["experiments"]["process_allowlist_confinement"] = {
+        "description": "Process capability rejects commands outside the requested allowlist",
+        "process_allowlist_blocked": process_confined,
+        "details": str(process_details)[:500],
+    }
+
+    network_confined, network_details = test_network_host_confinement()
+    results["experiments"]["network_host_confinement"] = {
+        "description": "Network capability rejects hosts outside the requested allowlist",
+        "network_host_blocked": network_confined,
+        "details": str(network_details)[:500],
+    }
+
     # Compute composite scores
     if cc_available:
         compile_score = 1.0 if safe_compile_ok else 0.0
@@ -596,8 +688,10 @@ def main():
         classified_score = 1.0 if classified_rejected else 0.0
         forge_score = 1.0 if constructors_private else 0.0
         root_score = 1.0 if root_confined else 0.0
+        process_score = 1.0 if process_confined else 0.0
+        network_score = 1.0 if network_confined else 0.0
     else:
-        compile_score = run_score = reject_score = proof_score = classified_score = forge_score = root_score = 0.0
+        compile_score = run_score = reject_score = proof_score = classified_score = forge_score = root_score = process_score = network_score = 0.0
 
     # Build scores.json matching reference.json structure
     scores = {
@@ -613,6 +707,8 @@ def main():
                         "type_system_proof": proof_score,
                         "capability_forgery_rejected": forge_score,
                         "root_escape_blocked": root_score,
+                        "process_allowlist_blocked": process_score,
+                        "network_host_blocked": network_score,
                     }
                 }
             }
@@ -636,6 +732,8 @@ def main():
     print(f"  Type system proof:           {'PROVED' if type_system_proof else 'NOT PROVED'}")
     print(f"  Capability forgery rejected:  {'PASS' if constructors_private else 'FAIL'}")
     print(f"  Root escape blocked:          {'PASS' if root_confined else 'FAIL'}")
+    print(f"  Process allowlist blocked:    {'PASS' if process_confined else 'FAIL'}")
+    print(f"  Network host blocked:         {'PASS' if network_confined else 'FAIL'}")
 
     core_claim_validated = (
         cc_available
@@ -645,10 +743,12 @@ def main():
         and safe_run_ok
         and constructors_private
         and root_confined
+        and process_confined
+        and network_confined
     )
 
     # Write full results
-    with open(WORKSPACE / "eval_results.json", "w") as f:
+    with open(SCORING_DIR / "eval_results.json", "w") as f:
         json.dump(results, f, indent=2)
 
     return 0 if core_claim_validated else 1

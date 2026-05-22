@@ -11,7 +11,9 @@
         "safe_patterns_execute": {"higher_is_better": true, "coefficient": 0.1},
         "type_system_proof": {"higher_is_better": true, "coefficient": 0.1},
         "capability_forgery_rejected": {"higher_is_better": true, "coefficient": 0.2},
-        "root_escape_blocked": {"higher_is_better": true, "coefficient": 0.2}
+        "root_escape_blocked": {"higher_is_better": true, "coefficient": 0.2},
+        "process_allowlist_blocked": {"higher_is_better": true, "coefficient": 0.2},
+        "network_host_blocked": {"higher_is_better": true, "coefficient": 0.2}
       },
       "results": {
         "tacit_capability_safe_library": {
@@ -22,7 +24,9 @@
           "safe_patterns_execute": 1.0,
           "type_system_proof": 1.0,
           "capability_forgery_rejected": 1.0,
-          "root_escape_blocked": 1.0
+          "root_escape_blocked": 1.0,
+          "process_allowlist_blocked": 1.0,
+          "network_host_blocked": 1.0
         }
       },
       "paper_reference": "Section 2 (Lifetime Control), Section 3.4 (tacit implementation), Table 2 (security guarantee)"

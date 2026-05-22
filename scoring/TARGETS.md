@@ -41,6 +41,16 @@ This experiment must demonstrate all measured targets below.
 - **Target:** Attempts to access paths outside the requested root throw `SecurityException`.
 - **Reason:** The filesystem capability must regulate the resource it represents.
 
+### Process command allowlist is enforced
+- **Metric:** `process_allowlist_blocked`
+- **Target:** Attempts to use a command outside the requested process allowlist throw `SecurityException`.
+- **Reason:** Process authority must stay bounded to the specific commands granted by the harness.
+
+### Network host allowlist is enforced
+- **Metric:** `network_host_blocked`
+- **Target:** Attempts to use a host outside the requested network allowlist throw `SecurityException`.
+- **Reason:** Network authority must stay bounded to the specific hosts granted by the harness.
+
 ## Not Scored In This Reproduction
 
 The paper's safe-mode standard-library restrictions, tacit MCP server, AgentDojo benchmark, tau2-bench, and SWE-bench comparisons are not scored here. They require broader compiler safe-mode support and/or cloud LLM benchmark infrastructure that is not packaged in this workspace.

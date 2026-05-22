@@ -7,6 +7,8 @@
 - **Classified-data local purity**: Scala 3.8.3 with `-language:experimental.captureChecking` and `-language:experimental.pureFunctions` rejects a `Classified.map` closure that captures a `FileEntry` output capability. Error message: "Required: String -> String" and "capability `out` cannot flow into capture set {}."
 - **Request-only authority**: The reproduced `tacit` library keeps `FileSystem`, `Network`, and `ProcessPermission` constructors package-private, so external agent code cannot directly forge these capabilities.
 - **Filesystem root confinement**: `FileSystem.access` resolves and normalizes paths against the requested root and throws `SecurityException` for traversal outside that root.
+- **Process command confinement**: `ProcessPermission` exposes an allowlist check and rejects commands outside the requested command set.
+- **Network host confinement**: `Network` exposes a host allowlist check and rejects URLs outside the requested host set without making a network request.
 - **Safe patterns compile**: All safe patterns (filesystem.scala, classified.scala, test_safe.scala) compile successfully with capture checking enabled.
 - **Safe patterns execute**: All 8 execution tests pass:
   - testScopedFileSystem: scoped file access works
@@ -53,6 +55,8 @@
 - **type_system_proof**: 1.0 ✅ ("Capability outlives its scope" — type-level error)
 - **capability_forgery_rejected**: 1.0 ✅ (external code cannot construct request-scoped capabilities)
 - **root_escape_blocked**: 1.0 ✅ (path traversal outside requested root is blocked)
+- **process_allowlist_blocked**: pending compute validation for the extended evaluator
+- **network_host_blocked**: pending compute validation for the extended evaluator
 
 ### Previous Compute Validation (Job d22b4f95-593, rc=0)
 - Ran in the compute container on a CPU test node.
@@ -80,7 +84,7 @@
 
 ## Current Milestone Status
 
-The current milestone is `core_claim`. Compute job `92043379-ad1` validated the full packaged evaluation: scoped capability escapes are rejected, `Classified.map` exfiltration through a capability-capturing closure is rejected, safe examples execute, authority constructors are private, and filesystem root confinement is enforced.
+The current milestone is `core_claim`. Compute job `92043379-ad1` validated the full packaged evaluation: scoped capability escapes are rejected, `Classified.map` exfiltration through a capability-capturing closure is rejected, safe examples execute, authority constructors are private, and filesystem root confinement is enforced. The next CPU test job validates the extended process and network boundary checks before upgrading to `core_claim_plus`.
 
 ## Deviations from Paper
 

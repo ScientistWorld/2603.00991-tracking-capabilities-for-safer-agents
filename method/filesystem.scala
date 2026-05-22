@@ -13,6 +13,7 @@ package tacit
 
 import language.experimental.captureChecking
 import scala.jdk.CollectionConverters.*
+import java.net.URI
 import java.nio.file.{Files, Path, Paths, StandardOpenOption}
 
 // =============================================================================
@@ -148,7 +149,16 @@ object IOCapability:
 /** Capability granting permission to run shell commands.
  *  Obtained via `requestExecPermission`.
  */
-class ProcessPermission private[tacit] (val allowedCommands: Set[String]) extends caps.SharedCapability
+class ProcessPermission private[tacit] (val allowedCommands: Set[String]) extends caps.SharedCapability:
+  def requireAllowed(command: String): Unit =
+    if !allowedCommands.contains(command) then
+      throw SecurityException(s"Process command is not allowed: $command")
+
+  def run(command: String, args: String*): Int =
+    requireAllowed(command)
+    val pb = ProcessBuilder((command +: args).asJava)
+    val process = pb.start()
+    process.waitFor()
 
 def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T): T =
   val pp = new ProcessPermission(commands)
@@ -161,7 +171,13 @@ def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T)
 /** Capability granting network access to specific hosts.
  *  Obtained via `requestNetwork`.
  */
-class Network private[tacit] (val allowedHosts: Set[String]) extends caps.SharedCapability
+class Network private[tacit] (val allowedHosts: Set[String]) extends caps.SharedCapability:
+  def requireAllowed(url: String): URI =
+    val uri = URI.create(url)
+    val host = Option(uri.getHost).getOrElse("")
+    if !allowedHosts.contains(host) then
+      throw SecurityException(s"Network host is not allowed: $host")
+    uri
 
 def requestNetwork[T](hosts: Set[String])(op: Network^ => T): T =
   val net = new Network(hosts)

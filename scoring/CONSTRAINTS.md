@@ -9,6 +9,7 @@ This is a programming languages / AI safety environment. Improvements must prese
 - Scoped request APIs must pass capabilities as tracked `^` parameters.
 - External agent code must not be able to directly construct authority-bearing capabilities.
 - Filesystem-like capabilities must enforce their declared resource boundary.
+- Process and network capabilities must enforce their declared command and host boundaries.
 - Evaluation must include both accepted safe programs and rejected unsafe programs, including a classified-data transform that captures an output capability.
 
 ## Preserved Paper Direction
@@ -17,4 +18,4 @@ A future scientist may extend the implementation to cover the paper's broader sa
 
 ## Known Limitation
 
-This reproduction validates scoped capability lifetime control, local-purity rejection for `Classified.map` closures that capture output capabilities, and request-only authority. It does not validate the paper's broader safe-mode standard-library restrictions.
+This reproduction validates scoped capability lifetime control, local-purity rejection for `Classified.map` closures that capture output capabilities, request-only authority, and resource boundaries for filesystem, process, and network capabilities. It does not validate the paper's broader safe-mode standard-library restrictions.
