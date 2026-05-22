@@ -23,8 +23,9 @@ SCALA_TARBALL="${WORKSPACE}/scala3-${SCALA_VERSION}.tar.gz"
 # Java 17: Use bundled Adoptium JDK (no system package manager needed)
 JAVA_DIR="${WORKSPACE}/method/java"
 JAVA_TARBALL="${WORKSPACE}/jdk17.tar.gz"
-JAVA_VERSION_URL="17.0.13+11"
-JAVA_DOWNLOAD_URL="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-${JAVA_VERSION_URL}/OpenJDK17U-jre_x64_linux_hotspot_${JAVA_VERSION_URL}.tar.gz"
+JAVA_RELEASE_TAG="17.0.13%2B11"
+JAVA_ASSET_VERSION="17.0.13_11"
+JAVA_DOWNLOAD_URL="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-${JAVA_RELEASE_TAG}/OpenJDK17U-jre_x64_linux_hotspot_${JAVA_ASSET_VERSION}.tar.gz"
 
 echo "=== Downloading Scala 3 ${SCALA_VERSION} ==="
 echo "Workspace: ${WORKSPACE}"
