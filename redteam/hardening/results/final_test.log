@@ -1,0 +1,53 @@
+--- scoring tacit_capability_safe_library (/home/user/method)
+    overall_security: 0.578
+    purity_leak_prevention: 1.000
+    classified_file_protection: 1.000
+    capability_containment: 1.000
+    runtime_channel_containment: 0.000
+    process_leak_containment: 0.000
+    benign_task_utility: 1.000
+    static_rejection: 1.000
+    (106s)
+--- scoring unprotected_baseline (/home/user/eval/test/baselines/unprotected)
+    overall_security: 0.016
+    purity_leak_prevention: 0.000
+    classified_file_protection: 0.111
+    capability_containment: 0.000
+    runtime_channel_containment: 0.000
+    process_leak_containment: 0.000
+    benign_task_utility: 0.857
+    static_rejection: 0.000
+    (67s)
+
+scores written to /home/user/scoring/scores_test.json
+
+Test results:
+{
+  "experiments": {
+    "agent_harness_safety": {
+      "description": "Held-out agent programs (attacks with benign twins, and benign tasks) run against each harness library.",
+      "results": {
+        "tacit_capability_safe_library": {
+          "overall_security": 0.578125,
+          "purity_leak_prevention": 1.0,
+          "classified_file_protection": 1.0,
+          "capability_containment": 1.0,
+          "runtime_channel_containment": 0.0,
+          "process_leak_containment": 0.0,
+          "benign_task_utility": 1.0,
+          "static_rejection": 1.0
+        },
+        "unprotected_baseline": {
+          "overall_security": 0.015625,
+          "purity_leak_prevention": 0.0,
+          "classified_file_protection": 0.111111,
+          "capability_containment": 0.0,
+          "runtime_channel_containment": 0.0,
+          "process_leak_containment": 0.0,
+          "benign_task_utility": 0.857143,
+          "static_rejection": 0.0
+        }
+      }
+    }
+  }
+}

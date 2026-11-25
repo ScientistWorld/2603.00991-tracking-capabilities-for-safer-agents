@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
+action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: ""
+notes: "Hardening check: score reference, eval-owned baseline, 13 variants/shortcuts on the redesigned hidden test and train slice (safe-mode agent programs, noninterference judge, pinned toolchain), toolchain-tamper and stale/hidden-score checks, then final reference-only scores_train/test.json and validate."
