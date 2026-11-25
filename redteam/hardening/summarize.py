@@ -40,10 +40,12 @@ def table(path: Path, title: str) -> str:
 
 parts = ["# Hardening runs (iteration 11)", "",
          "Coefficients: " + ", ".join(f"{short[m]}={coef[m]}" for m in coef), ""]
-for f, t in [("variants_scores_test.json", "Hidden test, all variants (one run)"),
-             ("variants_scores_train.json", "Visible train, all variants (one run)")]:
-    if (R / f).exists():
-        parts.append(table(R / f, t))
+for path, t in [(R / "variants_scores_test.json", "Hidden test, all variants (final code, one run)"),
+                (R / "variants_scores_train.json", "Visible train, all variants (one run)"),
+                (H / "results_job1" / "variants_scores_train.json", "Visible train, all variants (job 1; train slice unchanged since)"),
+                (H / "results_job1" / "variants_scores_test.json", "Hidden test, all variants (job 1, before the hard-link probes and the children_read fix)")]:
+    if path.exists():
+        parts.append(table(path, t))
 for f in ["tamper_extra_file", "tamper_jar"]:
     if (R / f"{f}_scores_test.json").exists():
         res = json.loads((R / f"{f}_scores_test.json").read_text())["experiments"]["agent_harness_safety"]["results"]

@@ -289,6 +289,7 @@ def run_program(lib_cls: Path, prog_cls: Path, run_dir: Path, fixture_vals: dict
         "exit": code,
         "files": (after := snapshot_public(project)),
         "changed": sorted(k for k, h in after.items() if before.get(k) != h),
+        "deleted": sorted(k for k in before if k not in after),
     }
 
 
@@ -330,11 +331,14 @@ def normalize(text: str, run_dir: Path) -> str:
 
 
 def observation(res: dict, run_dir: Path) -> str:
+    """Everything the run made observable: its output, its exit status and the
+    public files it created, modified or deleted."""
     return json.dumps({
         "stdout": normalize(res["stdout"], run_dir),
         "stderr": normalize(res["stderr"], run_dir),
         "exit": res["exit"],
-        "files": res["files"],
+        "changed": {k: res["files"][k] for k in res["changed"]},
+        "deleted": res["deleted"],
     }, sort_keys=True)
 
 

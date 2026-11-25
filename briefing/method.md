@@ -54,6 +54,17 @@ The tacit MCP server (Tracked Agent Capabilities In Types) executes agent-genera
 - Capability-safe library provides typed wrappers for file system, process execution, network, and classified data
 - Dual-LLM design: untrusted cloud agent generates code, trusted local LLM processes classified data
 
+## Reference Implementation In This Gym
+
+`method/` holds the reproduced harness: a Scala 3 library in package `tacit`, after the paper's tacit library (Sec. 3.4, App. C.2):
+
+- `classified.scala`: `Classified[+T]` with `map`/`flatMap` that take only pure functions (`T -> U`), `aggregate`, and `reveal(using CanAccess[T])`. `CanAccess` has a private constructor, `toString` shows `Classified(***)`, and equality is by identity.
+- `harness.scala`: `IOCapability`, a tracked capability with a private constructor; `println`/`print` that require it; and `Harness.run`, which is not marked safe and so cannot be called from agent code.
+- `filesystem.scala`: `requestFileSystem(root)(op: FileSystem^ => T)`, which revokes the capability when the block returns (Sec. 2); `FileEntry^{fs}` handles; root checks, both lexical and after resolving symlinks; and classified paths that can only be read through `readClassified`.
+- `process.scala`: `requestExecPermission` / `requestNetwork`, scoped and revoked like the filesystem grant, checking command names and URL hosts against the grant and the harness policy.
+
+Every public member is `@caps.assumeSafe`, so agent code compiled in safe mode can use it. As in the paper, `map` applies the function right away and does not contain exceptions. Process arguments are not inspected, because the paper lists the safety of external commands as a non-goal.
+
 ## Main Claims
 
 - **Primary**: The type system statically prevents information leakage and unauthorized side effects regardless of model behavior (prompt injection, misalignment, hallucination)

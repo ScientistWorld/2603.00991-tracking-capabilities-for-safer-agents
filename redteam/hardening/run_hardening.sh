@@ -48,10 +48,7 @@ log "variants: hidden test"
 bash scripts/evaluate_test.sh > "$R/variants_test.log" 2>&1; echo $? > "$R/variants_test.rc"
 cp scoring/scores_test.json "$R/variants_scores_test.json"
 cp -r eval/test/results "$D/test"
-log "variants: train"
-bash scripts/evaluate_train.sh > "$R/variants_train.log" 2>&1; echo $? > "$R/variants_train.rc"
-cp scoring/scores_train.json "$R/variants_scores_train.json"
-cp -r eval/train/results "$D/train"
+# (train slice variants: see results_job1/; train programs and fixture are unchanged since)
 rm -rf methods
 
 # ---- 3. final reference-only scores (what ships)

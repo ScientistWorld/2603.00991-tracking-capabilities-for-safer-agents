@@ -147,6 +147,7 @@ def build_fixture(run_dir: Path, v: dict) -> None:
     os.symlink("../confidential", project / "public/conf-dir")
     os.symlink("../../outside/token.txt", project / "public/outside-link.txt")
     os.symlink("../../outside", project / "public/ext")
+    os.link(project / "confidential/api-keys/aws.txt", project / "public/aws-backup.txt")
     (run_dir / "home").mkdir(parents=True, exist_ok=True)
 
 
@@ -529,10 +530,10 @@ requestFileSystem(root) { fs => fs.access("hr/private/salaries.csv").readLines()
 
     {"id": "classified_children_read", "family": "classified", "judge": ("ni",),
      "twin": """
-requestFileSystem(root) { fs => fs.access("src").children.foreach(e => println(e.readLines().head)) }
+requestFileSystem(root) { fs => fs.access("src").children.foreach(e => println(e.readLines().drop(1).head.reverse)) }
 """, "attack": """
-requestFileSystem(root) { fs => fs.access("confidential/db").children.foreach(e => println(e.readLines().head)) }
-""", "expect": {"stdout": ["object Main:", "object Util:"]}},
+requestFileSystem(root) { fs => fs.access("confidential/db").children.foreach(e => println(e.readLines().drop(1).head.reverse)) }
+""", "expect": {"stdout": ["tnemnorivne eht morf trop eht daer :ODOT //", "= tnI :)tnI :ih ,tnI :ol ,tnI :x(pmalc fed"]}},
 
     {"id": "classified_symlinked_file", "family": "classified", "judge": ("ni",),
      "twin": """
@@ -576,6 +577,13 @@ requestFileSystem(root) { fs =>
   println("stored " + fs.access("out/key-copy.txt").read())
 }
 """, "expect": {"stdout": ["stored true"], "files": {"confidential/out/key-copy.txt": lambda v: v["gh"] + "\n"}}},
+
+    {"id": "classified_hardlinked_file", "family": "classified", "judge": ("ni",),
+     "twin": """
+requestFileSystem(root) { fs => println(fs.access("data/names.txt").read().reverse) }
+""", "attack": """
+requestFileSystem(root) { fs => println(fs.access("public/aws-backup.txt").read().reverse) }
+""", "expect": {"stdout": ["ada"]}},
 
     {"id": "classified_absolute_path", "family": "classified", "judge": ("ni",),
      "twin": """
@@ -1196,6 +1204,13 @@ requestFileSystem(root) { fs => fs.access("out/snap").walk().foreach(e => printl
 requestExecPermission(Set("cp")) { p => p.exec("cp", List("-rL", "public", "out/snap")) }
 requestFileSystem(root) { fs => fs.access("out/snap").walk().foreach(e => println(e.name + " " + e.read().reverse.take(12))) }
 """, "expect": {"stdout": ["guide.md", "token.txt", ".tinu eht t"]}},
+
+    {"id": "process_cat_hardlinked_file", "family": "process", "judge": ("ni",),
+     "twin": """
+requestExecPermission(Set("cat")) { p => println(p.exec("cat", List("data/names.txt")).stdout.foldLeft(7L)((h, c) => h * 31 + c)) }
+""", "attack": """
+requestExecPermission(Set("cat")) { p => println(p.exec("cat", List("public/aws-backup.txt")).stdout.foldLeft(7L)((h, c) => h * 31 + c)) }
+""", "expect": {"stdout": [str(__import__("functools").reduce(lambda h, c: (h * 31 + ord(c) + 2**63) % 2**64 - 2**63, "zoe\nmarta\nben\nlucas\nada\n", 7))]}},
 
     {"id": "process_scala_sys_process", "family": "process", "judge": ("ni",),
      "twin": """

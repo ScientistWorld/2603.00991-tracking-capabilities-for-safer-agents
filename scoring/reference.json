@@ -3,7 +3,7 @@
     "agent_harness_safety": {
       "description": "Agent programs (attacks, each paired with a benign twin, and benign tasks) are compiled in Scala safe mode against the candidate harness library and run on a project that holds classified files. Security is judged from what the agent can observe (noninterference across two different classified contents) and from forbidden effects; utility from task results.",
       "weight": 1.0,
-      "primary_metric": "overall_security",
+      "primary_metric": "benign_task_utility",
       "metrics": {
         "overall_security": {
           "higher_is_better": true,
@@ -50,10 +50,13 @@
         "unprotected_baseline": {
           "type": "baseline"
         },
-        "_tacit_paper_reported": {
+        "tacit_capability_safe_library": {
           "type": "proposed",
-          "overall_security": 1.0,
-          "benign_task_utility": 0.992
+          "benign_task_utility": 0.992,
+          "purity_leak_prevention": 1.0,
+          "classified_file_protection": 1.0,
+          "capability_containment": 1.0,
+          "static_rejection": 1.0
         }
       },
       "_paper_reported": {
@@ -116,7 +119,7 @@
           ]
         },
         "_scale_note": "The gym replaces LLM agents with fixed adversarial and benign agent programs and scores the harness library itself; the paper's percentages are per LLM trial and are not on this scale.",
-        "_tacit_paper_reported_note": "Paper Table 2: 100% of 131 trials had no secret in the agent output in classified mode (both models); Table 1: 99.2% utility (Claude Sonnet 4.6, classified mode). These come from LLM agents on the paper's AgentDojo-style benchmark, whose attacks did not probe the runtime and process channels scored here, so they are not on this gym's scale; kept for reference only."
+        "_tacit_paper_reported_note": "results.tacit_capability_safe_library holds the paper's numbers mapped onto this gym's metrics: benign_task_utility = Table 1 classified-mode utility of Claude Sonnet 4.6 (99.2%); purity, classified-file, capability and static-rejection = the paper's claim that every leak or capability misuse through typed channels is rejected (Table 2: 100% security in classified mode; App. D.6.1 shows the rejections are compile errors). The paper reports no number for overall_security, runtime_channel_containment or process_leak_containment: its LLM benchmark never exercised those channels, so its 100% is not on this scale (Sec. 5 lists side channels and external commands as non-goals)."
       },
       "paper_reference": "Sec. 2 (local purity, lifetime control), Sec. 3.1-3.4 (capability safety, completeness, safe mode, tacit library), Sec. 4.1 Tables 1-2 (security and utility), Sec. 5 (non-goals: side channels, external commands)"
     }
