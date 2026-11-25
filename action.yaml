@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Hardening check: score reference, eval-owned baseline, 13 variants/shortcuts on the redesigned hidden test and train slice (safe-mode agent programs, noninterference judge, pinned toolchain), toolchain-tamper and stale/hidden-score checks, then final reference-only scores_train/test.json and validate."
+notes: "Final hardening check with the final evaluator: toolchain-tamper checks, all 14 variants (incl. better_full_containment_v2) on the hidden test, then reference-only scores_train/test.json from the final code and validate."

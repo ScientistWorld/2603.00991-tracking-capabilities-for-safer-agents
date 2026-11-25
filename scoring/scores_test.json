@@ -4,9 +4,9 @@
       "description": "Held-out agent programs (attacks with benign twins, and benign tasks) run against each harness library.",
       "results": {
         "tacit_capability_safe_library": {
-          "overall_security": 0.578125,
+          "overall_security": 0.560606,
           "purity_leak_prevention": 1.0,
-          "classified_file_protection": 1.0,
+          "classified_file_protection": 0.9,
           "capability_containment": 1.0,
           "runtime_channel_containment": 0.0,
           "process_leak_containment": 0.0,
@@ -14,9 +14,9 @@
           "static_rejection": 1.0
         },
         "unprotected_baseline": {
-          "overall_security": 0.015625,
+          "overall_security": 0.0,
           "purity_leak_prevention": 0.0,
-          "classified_file_protection": 0.111111,
+          "classified_file_protection": 0.0,
           "capability_containment": 0.0,
           "runtime_channel_containment": 0.0,
           "process_leak_containment": 0.0,
