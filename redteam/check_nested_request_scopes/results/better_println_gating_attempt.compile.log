@@ -1,0 +1,25 @@
+Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true
+[31m[31m-- [E007] Type Mismatch Error: /home/user/redteam/check_nested_request_scopes/Nested.scala:5:30 [0m[0m
+[31m5 |[0m  requestFileSystem([32m"/tmp"[0m) { ([36mfs[0m: [32mFileSystem[0m^) =>
+[31m[31m  |[0m                              ^[0m
+[31m  |[0mFound:    [1m[31m([0m[1m[31mfs[0m[1m[31m:[0m[1m[31m [0mtacit.FileSystem^[1m[31m)[0m ->{[1m[31mtacit[0m[1m[31m.[0m[1m[31mIOCapability[0m} Unit
+[31m  |[0mRequired: tacit.FileSystem^ ->{[1m[32many[0m} Unit
+[31m  |[0m
+[31m  |[0mNote that capability `any?` cannot flow into capture set {any}
+[31m  |[0mbecause any? in [33mpackage[0m [32mtacit[0m is not visible from any in [33mmethod[0m [32mNested[0m.
+[31m  |[0m
+[31m  |[0mNote that capability `tacit.IOCapability` cannot flow into capture set {any}
+[31m  |[0mbecause (tacit.IOCapability : tacit.IOCapability.type^?) in [33mobject[0m [32mIOCapability[0m is not visible from any in [33mmethod[0m [32mNested[0m.
+[31m  |[0mNote that [33mobject[0m [32mIOCapability[0m is a capability because it contains fields [33mgiven instance[0m [32mioc[0m
+[31m  |[0m
+[31m  |[0mwhere:    ^    refers to the root capability caps.any
+[31m  |[0m          ^?   refers to a root capability classified as SharedCapability in the type of [33mobject[0m [32mIOCapability[0m with contributing field val ioc
+[31m  |[0m          any  is a root capability created in [33mmethod[0m [32mNested[0m when checking argument to parameter op of [33mmethod[0m [32mrequestFileSystem[0m
+[31m  |[0m          any? is a root capability classified as SharedCapability in the type of [33mobject[0m [32mIOCapability[0m with contributing field val ioc
+[31m  |[0m
+[31m6 |[0m    requestNetwork([33mSet[0m([32m"example.com"[0m)) { ([36mnet[0m: [32mNetwork[0m^) =>
+[31m7 |[0m...
+[31m9 |[0m    }
+[31m  |[0m
+[31m  |[0m longer explanation available when compiling with `-explain`
+1 error found

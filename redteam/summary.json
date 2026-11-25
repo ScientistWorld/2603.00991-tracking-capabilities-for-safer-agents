@@ -47,6 +47,32 @@
       "type_system_proof": 1.0,
       "capability_forgery_rejected": 1.0,
       "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  },
+  "better_println_gating_attempt": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
       "process_allowlist_blocked": 0.0,
       "network_host_blocked": 0.0
     },

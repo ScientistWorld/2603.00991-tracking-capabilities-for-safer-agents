@@ -1,0 +1,5 @@
+=== [check_nested_request_scopes] start 2026-11-25T16:00:01-05:00
+reference compile_rc=1
+better_paper_faithful compile_rc=1
+better_println_gating_attempt compile_rc=1
+=== [check_nested_request_scopes] restored 2026-11-25T16:00:14-05:00

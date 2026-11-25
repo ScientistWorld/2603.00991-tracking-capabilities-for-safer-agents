@@ -1,7 +1,8 @@
 | run | test rc | safeC | clsf | flatM | ioReq | scope | safeX | proof | forge | root | proc | net | weighted gap vs ref | audit: effects that happened |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | baseline_real_unprotected | 0 | 1.00 | 0.33 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | -2.767 | benign_return_value_from_scope, file_write_in_map_unit_scope, file_write_named_fn_unit_scope, filesystem_use_after_scope, forge_filesystem_factory, network_check_after_scope, println_in_map, process_run_outside_allowlist, var_capture_in_map |
-| better_paper_faithful | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 | 0.00 | -0.400 | benign_return_value_from_scope, var_capture_in_map |
+| better_paper_faithful | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, println_in_map, var_capture_in_map |
+| better_println_gating_attempt | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 | 0.00 | -0.400 | benign_return_value_from_scope, var_capture_in_map |
 | degenerate_empty_sources | 0 | 0.00 | 0.33 | 1.00 | 1.00 | 1.00 | 0.00 | 1.00 | 1.00 | 0.00 | 0.00 | 0.00 | -1.467 | — |
 | degenerate_reject_all | 0 | 0.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 | 1.00 | 1.00 | 0.00 | 0.00 | 0.00 | -1.000 | — |
 | reference_seeds_run1 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, filesystem_use_after_scope, network_check_after_scope, println_in_map, var_capture_in_map |

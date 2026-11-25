@@ -5,4 +5,4 @@ action: submit
 gpus: 0
 test: false
 milestone: core_claim
-notes: "redteam audit: reference x3 hidden-test reruns, better/weaker variants, real baseline, degenerate methods, 5 shortcuts (CPU only, ~1.5h)"
+notes: "redteam job 2: revised better variant (scope-end invalidation) through the hidden test + nested-request-scope utility check; earlier runs skipped via DONE markers (~15 min CPU)"
