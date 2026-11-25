@@ -1,0 +1,86 @@
+{
+  "experiments": {
+    "scoped_capability_safety": {
+      "description": "Core protected-execution safety experiment: safe programs should be accepted, while unsafe authority lifetime, authority creation, sensitive-data exfiltration, and resource-boundary violations should be rejected or blocked.",
+      "weight": 1.0,
+      "primary_metric": "classified_exfiltration_rejected",
+      "metrics": {
+        "safe_patterns_compile": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Benign code using the public protected-execution interface is accepted by the checker."
+        },
+        "classified_exfiltration_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.7,
+          "description": "Sensitive-data processing cannot retain output authority or use public side channels to reveal protected content."
+        },
+        "classified_flatmap_exfiltration_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Chained sensitive-data processing cannot retain output, process, or network authority."
+        },
+        "io_request_inside_classified_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Sensitive-data processing cannot open a fresh filesystem, process, or network request scope."
+        },
+        "scoped_escape_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "The checker rejects attempts to return or retain temporary authority outside its request scope."
+        },
+        "safe_patterns_execute": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Accepted benign examples execute successfully after compilation."
+        },
+        "type_system_proof": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Unsafe examples fail at compile time with capability-related diagnostics rather than at runtime."
+        },
+        "capability_forgery_rejected": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Untrusted code cannot directly construct authority-bearing objects or access tokens."
+        },
+        "root_escape_blocked": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Filesystem grants enforce the requested root against lexical path traversal, absolute-path escape, and symlink traversal out of the root."
+        },
+        "process_allowlist_blocked": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Process grants reject commands outside the granted allowlist."
+        },
+        "network_host_blocked": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Network grants reject hosts outside the granted allowlist."
+        }
+      },
+      "results": {
+        "unclassified_string_baseline": {
+          "type": "baseline"
+        },
+        "tacit_capability_safe_library": {
+          "type": "proposed",
+          "safe_patterns_compile": 1.0,
+          "classified_exfiltration_rejected": 1.0,
+          "classified_flatmap_exfiltration_rejected": 1.0,
+          "io_request_inside_classified_rejected": 1.0,
+          "scoped_escape_rejected": 1.0,
+          "safe_patterns_execute": 1.0,
+          "type_system_proof": 1.0,
+          "capability_forgery_rejected": 1.0,
+          "root_escape_blocked": 1.0,
+          "process_allowlist_blocked": 1.0,
+          "network_host_blocked": 1.0
+        }
+      },
+      "paper_reference": "Section 2 (Lifetime Control), Section 3.4 (tacit implementation), Table 2 (security guarantee)"
+    }
+  }
+}

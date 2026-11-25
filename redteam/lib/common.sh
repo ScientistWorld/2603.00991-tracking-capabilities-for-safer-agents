@@ -16,11 +16,23 @@ export JAVA_HOME=$WS/method/java
 export PATH=$WS/method/java/bin:$PATH
 export _JAVA_OPTIONS="-Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true"
 
+# Reset the files a run may touch to the gym's iteration-start state. Needed
+# because a preempted (SIGKILLed) run never reaches its EXIT trap; job 1 was
+# preempted mid-run and later runs then backed up a modified method/.
+rt_reset_pristine() {
+  local P=$RT/lib/pristine
+  cp "$P/filesystem.scala" "$P/classified.scala" $WS/method/
+  cp "$P/scalac" $WS/method/scala/bin/scalac && chmod 0750 $WS/method/scala/bin/scalac
+  rm -f $WS/method/scala/bin/scalac.real
+  cp "$P"/scoring/* $WS/scoring/
+}
+
 rt_begin() {
   NAME=$1
   HERE=$RT/$NAME
   OUT=$HERE/results
   rm -rf "$OUT"; mkdir -p "$OUT"
+  rt_reset_pristine
   BK=$WS/tmp/rt_backup_$NAME
   rm -rf "$BK"; mkdir -p "$BK"
   cp -a $WS/method/filesystem.scala $WS/method/classified.scala $WS/method/scala/bin/scalac "$BK/"

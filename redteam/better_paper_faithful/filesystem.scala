@@ -166,11 +166,6 @@ class IOCapability private[tacit] extends caps.SharedCapability
 object IOCapability:
   given ioc: IOCapability = new IOCapability
 
-/** Console output is an effect gated by IOCapability (paper Section 3.4). */
-def println(x: Any)(using IOCapability): Unit = Console.out.println(x)
-def println()(using IOCapability): Unit = Console.out.println()
-def print(x: Any)(using IOCapability): Unit = Console.out.print(x)
-
 // =============================================================================
 // Process capability
 // =============================================================================
