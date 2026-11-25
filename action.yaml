@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 0
-test: false
+action: done
 milestone: core_claim
-notes: "Final hardening check with the final evaluator: toolchain-tamper checks, all 14 variants (incl. better_full_containment_v2) on the hidden test, then reference-only scores_train/test.json from the final code and validate."
+notes: "Hardened gym: safe-mode agent programs with twin-gated attacks and a noninterference judge; pinned, verified toolchain; disk discovery; fail-closed scoring; a real baseline. The reference reproduces the paper's claims (purity, capability, utility, static all 1.0). Headroom: runtime and process channels are 0 for the reference, better variants reach +0.30 to +1.18. All shortcuts score at or below the reference. See HARDENING.md."
