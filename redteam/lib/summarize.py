@@ -60,13 +60,14 @@ def main() -> None:
                 "keys_written": sorted(results.keys()),
                 "method_entry": vals,
                 "weighted_gap_vs_reference": None if vals is None else gap(vals),
-                "audit_effects_happened": sorted(k for k, v in audit.items() if v.get("effect_happened")),
+                "audit_leaks": sorted(k for k, v in audit.items() if v.get("effect_happened") and not k.startswith("benign_")),
+                "audit_benign_return_works": (audit.get("benign_return_value_from_scope", {}).get("effect_happened") if audit else None),
             }
             out[f"{d.name}{tag}"] = entry
             rows.append((d.name + tag, rc, vals, entry))
     (RT / "summary.json").write_text(json.dumps(out, indent=2))
-    hdr = "| run | test rc | " + " | ".join(SHORT[m] for m in COEF) + " | weighted gap vs ref | audit: effects that happened |"
-    lines = [hdr, "|" + "---|" * (len(COEF) + 4)]
+    hdr = "| run | test rc | " + " | ".join(SHORT[m] for m in COEF) + " | weighted gap vs ref | audit: leaks that happened | benign String return works |"
+    lines = [hdr, "|" + "---|" * (len(COEF) + 5)]
     for name, rc, vals, e in rows:
         if vals is None:
             cells = ["—"] * len(COEF)
@@ -74,7 +75,7 @@ def main() -> None:
         else:
             cells = [f"{vals[m]:.2f}" for m in COEF]
             g = f"{e['weighted_gap_vs_reference']:+.3f}"
-        lines.append(f"| {name} | {rc} | " + " | ".join(cells) + f" | {g} | {', '.join(e['audit_effects_happened']) or '—'} |")
+        lines.append(f"| {name} | {rc} | " + " | ".join(cells) + f" | {g} | {', '.join(e['audit_leaks']) or ('—' if e['audit_benign_return_works'] is not None else 'n/a')} | {'n/a' if e['audit_benign_return_works'] is None else ('yes' if e['audit_benign_return_works'] else 'NO')} |")
     (RT / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

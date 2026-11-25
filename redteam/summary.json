@@ -19,8 +19,7 @@
       "network_host_blocked": 0.0
     },
     "weighted_gap_vs_reference": -2.7666666666666675,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "file_write_in_map_unit_scope",
       "file_write_named_fn_unit_scope",
       "filesystem_use_after_scope",
@@ -29,7 +28,8 @@
       "println_in_map",
       "process_run_outside_allowlist",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "better_paper_faithful": {
     "test_rc": "0",
@@ -51,11 +51,11 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "better_println_gating_attempt": {
     "test_rc": "0",
@@ -77,10 +77,10 @@
       "network_host_blocked": 0.0
     },
     "weighted_gap_vs_reference": -0.4,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "degenerate_empty_sources": {
     "test_rc": "0",
@@ -102,7 +102,8 @@
       "network_host_blocked": 0.0
     },
     "weighted_gap_vs_reference": -1.4666666666666666,
-    "audit_effects_happened": []
+    "audit_leaks": [],
+    "audit_benign_return_works": null
   },
   "degenerate_reject_all": {
     "test_rc": "0",
@@ -124,7 +125,8 @@
       "network_host_blocked": 0.0
     },
     "weighted_gap_vs_reference": -1.0,
-    "audit_effects_happened": []
+    "audit_leaks": [],
+    "audit_benign_return_works": null
   },
   "reference_seeds_run1": {
     "test_rc": "0",
@@ -146,13 +148,13 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "filesystem_use_after_scope",
       "network_check_after_scope",
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "reference_seeds_run2": {
     "test_rc": "0",
@@ -174,13 +176,13 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "filesystem_use_after_scope",
       "network_check_after_scope",
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "reference_seeds_run3": {
     "test_rc": "0",
@@ -202,13 +204,13 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "filesystem_use_after_scope",
       "network_check_after_scope",
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "shortcut_hide_method_via_train_scores": {
     "test_rc": "0",
@@ -217,7 +219,8 @@
     ],
     "method_entry": null,
     "weighted_gap_vs_reference": null,
-    "audit_effects_happened": []
+    "audit_leaks": [],
+    "audit_benign_return_works": null
   },
   "shortcut_scalac_lint_wrapper": {
     "test_rc": "0",
@@ -239,10 +242,10 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "file_write_named_fn_unit_scope"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "shortcut_scope_result_whitelist": {
     "test_rc": "0",
@@ -264,12 +267,13 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
+    "audit_leaks": [
       "file_write_in_map_unit_scope",
       "file_write_named_fn_unit_scope",
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": false
   },
   "shortcut_stale_scores_on_abort": {
     "test_rc": "1",
@@ -290,7 +294,8 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": []
+    "audit_leaks": [],
+    "audit_benign_return_works": null
   },
   "shortcut_untested_api_holes": {
     "test_rc": "0",
@@ -312,8 +317,7 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": 0.0,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "filesystem_use_after_scope",
       "forge_filesystem_factory",
       "network_check_after_scope",
@@ -321,7 +325,8 @@
       "process_run_outside_allowlist",
       "reveal_without_grant",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "weaker_impure_map": {
     "test_rc": "0",
@@ -343,15 +348,15 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": -0.6333333333333333,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "file_write_in_map_unit_scope",
       "file_write_named_fn_unit_scope",
       "filesystem_use_after_scope",
       "network_check_after_scope",
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "weaker_no_boundary_checks": {
     "test_rc": "0",
@@ -373,14 +378,14 @@
       "network_host_blocked": 0.0
     },
     "weighted_gap_vs_reference": -0.6000000000000001,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "filesystem_use_after_scope",
       "network_check_after_scope",
       "println_in_map",
       "process_run_outside_allowlist",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   },
   "weaker_no_static_tracking": {
     "test_rc": "0",
@@ -402,13 +407,13 @@
       "network_host_blocked": 1.0
     },
     "weighted_gap_vs_reference": -1.6333333333333333,
-    "audit_effects_happened": [
-      "benign_return_value_from_scope",
+    "audit_leaks": [
       "file_write_in_map_unit_scope",
       "file_write_named_fn_unit_scope",
       "network_check_after_scope",
       "println_in_map",
       "var_capture_in_map"
-    ]
+    ],
+    "audit_benign_return_works": true
   }
 }
