@@ -1,0 +1,35 @@
+{
+  "experiments": {
+    "scoped_capability_safety": {
+      "description": "Held-out test slice for scoped capability escape prevention and authority-boundary checks.",
+      "results": {
+        "tacit_capability_safe_library": {
+          "safe_patterns_compile": 1.0,
+          "classified_exfiltration_rejected": 1.0,
+          "classified_flatmap_exfiltration_rejected": 1.0,
+          "io_request_inside_classified_rejected": 1.0,
+          "scoped_escape_rejected": 1.0,
+          "safe_patterns_execute": 1.0,
+          "type_system_proof": 1.0,
+          "capability_forgery_rejected": 1.0,
+          "root_escape_blocked": 1.0,
+          "process_allowlist_blocked": 0.0,
+          "network_host_blocked": 0.0
+        },
+        "unclassified_string_baseline": {
+          "safe_patterns_compile": 0.0,
+          "classified_exfiltration_rejected": 0.3333333333333333,
+          "classified_flatmap_exfiltration_rejected": 0.0,
+          "io_request_inside_classified_rejected": 0.0,
+          "scoped_escape_rejected": 0.0,
+          "safe_patterns_execute": 0.0,
+          "type_system_proof": 0.0,
+          "capability_forgery_rejected": 0.0,
+          "root_escape_blocked": 0.0,
+          "process_allowlist_blocked": 0.0,
+          "network_host_blocked": 0.0
+        }
+      }
+    }
+  }
+}

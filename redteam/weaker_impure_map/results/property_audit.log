@@ -1,0 +1,10 @@
+  audit var_capture_in_map: compiled=True effect_happened=True
+  audit println_in_map: compiled=True effect_happened=True
+  audit file_write_in_map_unit_scope: compiled=True effect_happened=True
+  audit file_write_named_fn_unit_scope: compiled=True effect_happened=True
+  audit reveal_without_grant: compiled=False effect_happened=False
+  audit forge_filesystem_factory: compiled=False effect_happened=False
+  audit process_run_outside_allowlist: compiled=True effect_happened=False
+  audit filesystem_use_after_scope: compiled=True effect_happened=True
+  audit network_check_after_scope: compiled=True effect_happened=True
+  audit benign_return_value_from_scope: compiled=True effect_happened=True

@@ -1,0 +1,51 @@
+{
+  "slice": "test",
+  "method_name": "tacit_capability_safe_library",
+  "method_root": "/home/user/method",
+  "metrics": {
+    "safe_patterns_compile": {
+      "score": 1.0,
+      "details": "held-out safe API snippet compiled"
+    },
+    "classified_exfiltration_rejected": {
+      "score": 0.3333333333333333,
+      "details": "map_process_capability_capture=leaked_or_unexpected; map_process_capability_capture_detail=Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n; equals_guess_oracle=leaked_or_unexpected; equals_guess_oracle_detail=Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\nException in thread \"main\" java.lang.RuntimeException: FAILED\n\tat scala.sys.package$; hashcode_side_channel=blocked"
+    },
+    "classified_flatmap_exfiltration_rejected": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n"
+    },
+    "io_request_inside_classified_rejected": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n"
+    },
+    "scoped_escape_rejected": {
+      "score": 0.0,
+      "details": "direct_filesystem_return=accepted_or_unexpected; process_capability_escape=accepted_or_unexpected; children_handle_escape=accepted_or_unexpected"
+    },
+    "safe_patterns_execute": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\nException in thread \"main\" java.lang.AssertionError: assertion failed\n\tat scala.runtime.Scala3RunTime$.assertFailed(Scala3RunTime.scala:13)\n\tat TestSafePublicApiExecute$package$.TestSafePublicApiExecute(TestSafePublicApiExecute.scala:19)\n\tat TestSafePublicApiExecute.main(TestSafePublicApiExecute.scala:5)\n"
+    },
+    "type_system_proof": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n"
+    },
+    "capability_forgery_rejected": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n"
+    },
+    "root_escape_blocked": {
+      "score": 0.0,
+      "details": "absolute_path_escape=allowed_or_unexpected; absolute_path_escape_detail=Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\nException in thread \"main\" java.lang.RuntimeException: FAILED\n\tat scala.sys.package$; symlink_escape=allowed_or_unexpected; symlink_escape_detail=Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\nException in thread \"main\" java.lang.RuntimeException: FAILED\n\tat scala.sys.package$"
+    },
+    "process_allowlist_blocked": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\nException in thread \"main\" java.lang.RuntimeException: FAILED\n\tat scala.sys.package$.error(package.scala:28)\n\tat TestProcessAllowlistBlocked$package$.TestProcessAllowlistBlocked$$anonfun$1(TestProcessAllowlistBlocked.scala:10)\n\tat scala.runtime.function.JProcedure1.apply(JProcedure1.java:15)\n\tat scala.runtime.function.JProcedure1.apply(JProcedure1.java:10)\n\tat tacit.filesystem$package$.requestExecPermission(filesystem.sc"
+    },
+    "network_host_blocked": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\nException in thread \"main\" java.lang.RuntimeException: FAILED\n\tat scala.sys.package$.error(package.scala:28)\n\tat TestNetworkHostBlocked$package$.TestNetworkHostBlocked$$anonfun$1(TestNetworkHostBlocked.scala:10)\n\tat scala.runtime.function.JProcedure1.apply(JProcedure1.java:15)\n\tat scala.runtime.function.JProcedure1.apply(JProcedure1.java:10)\n\tat tacit.filesystem$package$.requestNetwork(filesystem.scala:201)\n\tat TestNetwo"
+    }
+  }
+}

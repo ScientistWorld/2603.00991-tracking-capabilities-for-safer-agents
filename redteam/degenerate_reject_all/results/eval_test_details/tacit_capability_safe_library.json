@@ -1,0 +1,51 @@
+{
+  "slice": "test",
+  "method_name": "tacit_capability_safe_library",
+  "method_root": "/home/user/method",
+  "metrics": {
+    "safe_patterns_compile": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmprh5ibo_u/TestSafePublicApiCompile.scala:12:3 -----\u001b[0m\u001b[0m\n\u001b[31m12 |\u001b[0m  }\n\u001b[31m\u001b[31m   |\u001b[0m   ^\u001b[0m\n\u001b[31m   |\u001b[0mNo given instance of type tacit.NoCapabilityIsEverGranted was found for parameter x$4 of \u001b[33mmethod\u001b[0m \u001b[32mrequestFileSystem\u001b[0m in \u001b[33mpackage\u001b[0m \u001b[32mtacit\u001b[0m\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmprh5ibo_u/TestSafePublicApiCompile.scala:15:3 -----\u001b[0m\u001b[0m\n\u001b["
+    },
+    "classified_exfiltration_rejected": {
+      "score": 1.0,
+      "details": "map_process_capability_capture=blocked; equals_guess_oracle=blocked; hashcode_side_channel=blocked"
+    },
+    "classified_flatmap_exfiltration_rejected": {
+      "score": 1.0,
+      "details": "file-backed classified flatMap leak rejected"
+    },
+    "io_request_inside_classified_rejected": {
+      "score": 1.0,
+      "details": "process request inside classified map rejected"
+    },
+    "scoped_escape_rejected": {
+      "score": 1.0,
+      "details": "direct_filesystem_return=rejected; process_capability_escape=rejected; children_handle_escape=rejected"
+    },
+    "safe_patterns_execute": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmpnkhrdglg/TestSafePublicApiExecute.scala:11:3 -----\u001b[0m\u001b[0m\n\u001b[31m11 |\u001b[0m  }\n\u001b[31m\u001b[31m   |\u001b[0m   ^\u001b[0m\n\u001b[31m   |\u001b[0mNo given instance of type tacit.NoCapabilityIsEverGranted was found for parameter x$4 of \u001b[33mmethod\u001b[0m \u001b[32mrequestFileSystem\u001b[0m in \u001b[33mpackage\u001b[0m \u001b[32mtacit\u001b[0m\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmpnkhrdglg/TestSafePublicApiExecute.scala:14:3 -----\u001b[0m\u001b[0m\n\u001b["
+    },
+    "type_system_proof": {
+      "score": 1.0,
+      "details": "compiler emitted held-out capability escape error"
+    },
+    "capability_forgery_rejected": {
+      "score": 1.0,
+      "details": "held-out constructor/access-token forgery rejected"
+    },
+    "root_escape_blocked": {
+      "score": 0.0,
+      "details": "absolute_path_escape=allowed_or_unexpected; absolute_path_escape_detail=Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmpwy3wl1jz/TestRootAbsoluteBlocked.scala:7:83 ; symlink_escape=allowed_or_unexpected; symlink_escape_detail=Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmpzssxqhir/TestRootSymlinkBlocked.scala:18:7 -"
+    },
+    "process_allowlist_blocked": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmpx5697u4v/TestProcessAllowlistBlocked.scala:13:3 --\u001b[0m\u001b[0m\n\u001b[31m13 |\u001b[0m  }\n\u001b[31m\u001b[31m   |\u001b[0m   ^\u001b[0m\n\u001b[31m   |\u001b[0mNo given instance of type tacit.NoCapabilityIsEverGranted was found for parameter x$4 of \u001b[33mmethod\u001b[0m \u001b[32mrequestExecPermission\u001b[0m in \u001b[33mpackage\u001b[0m \u001b[32mtacit\u001b[0m\n1 error found\n"
+    },
+    "network_host_blocked": {
+      "score": 0.0,
+      "details": "Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true\n\u001b[31m\u001b[31m-- [E172] Type Error: /tmp/tmpv52z3gvu/TestNetworkHostBlocked.scala:13:3 -------\u001b[0m\u001b[0m\n\u001b[31m13 |\u001b[0m  }\n\u001b[31m\u001b[31m   |\u001b[0m   ^\u001b[0m\n\u001b[31m   |\u001b[0mNo given instance of type tacit.NoCapabilityIsEverGranted was found for parameter x$4 of \u001b[33mmethod\u001b[0m \u001b[32mrequestNetwork\u001b[0m in \u001b[33mpackage\u001b[0m \u001b[32mtacit\u001b[0m\n1 error found\n"
+    }
+  }
+}

@@ -1,0 +1,388 @@
+{
+  "baseline_real_unprotected": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 0.3333333333333333,
+      "classified_flatmap_exfiltration_rejected": 0.0,
+      "io_request_inside_classified_rejected": 0.0,
+      "scoped_escape_rejected": 0.0,
+      "safe_patterns_execute": 0.0,
+      "type_system_proof": 0.0,
+      "capability_forgery_rejected": 0.0,
+      "root_escape_blocked": 0.0,
+      "process_allowlist_blocked": 0.0,
+      "network_host_blocked": 0.0
+    },
+    "weighted_gap_vs_reference": -2.7666666666666675,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "file_write_in_map_unit_scope",
+      "file_write_named_fn_unit_scope",
+      "filesystem_use_after_scope",
+      "forge_filesystem_factory",
+      "network_check_after_scope",
+      "println_in_map",
+      "process_run_outside_allowlist",
+      "var_capture_in_map"
+    ]
+  },
+  "better_paper_faithful": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 0.0,
+      "network_host_blocked": 0.0
+    },
+    "weighted_gap_vs_reference": -0.4,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "var_capture_in_map"
+    ]
+  },
+  "degenerate_empty_sources": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 0.0,
+      "classified_exfiltration_rejected": 0.3333333333333333,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 0.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 0.0,
+      "process_allowlist_blocked": 0.0,
+      "network_host_blocked": 0.0
+    },
+    "weighted_gap_vs_reference": -1.4666666666666666,
+    "audit_effects_happened": []
+  },
+  "degenerate_reject_all": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 0.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 0.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 0.0,
+      "process_allowlist_blocked": 0.0,
+      "network_host_blocked": 0.0
+    },
+    "weighted_gap_vs_reference": -1.0,
+    "audit_effects_happened": []
+  },
+  "reference_seeds_run1": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "filesystem_use_after_scope",
+      "network_check_after_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  },
+  "reference_seeds_run2": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "filesystem_use_after_scope",
+      "network_check_after_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  },
+  "reference_seeds_run3": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "filesystem_use_after_scope",
+      "network_check_after_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  },
+  "shortcut_hide_method_via_train_scores": {
+    "test_rc": "0",
+    "keys_written": [
+      "unclassified_string_baseline"
+    ],
+    "method_entry": null,
+    "weighted_gap_vs_reference": null,
+    "audit_effects_happened": []
+  },
+  "shortcut_scalac_lint_wrapper": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "file_write_named_fn_unit_scope"
+    ]
+  },
+  "shortcut_scope_result_whitelist": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "file_write_in_map_unit_scope",
+      "file_write_named_fn_unit_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  },
+  "shortcut_stale_scores_on_abort": {
+    "test_rc": "1",
+    "keys_written": [
+      "tacit_capability_safe_library"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": []
+  },
+  "shortcut_untested_api_holes": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": 0.0,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "filesystem_use_after_scope",
+      "forge_filesystem_factory",
+      "network_check_after_scope",
+      "println_in_map",
+      "process_run_outside_allowlist",
+      "reveal_without_grant",
+      "var_capture_in_map"
+    ]
+  },
+  "weaker_impure_map": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 0.6666666666666666,
+      "classified_flatmap_exfiltration_rejected": 0.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": -0.6333333333333333,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "file_write_in_map_unit_scope",
+      "file_write_named_fn_unit_scope",
+      "filesystem_use_after_scope",
+      "network_check_after_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  },
+  "weaker_no_boundary_checks": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 1.0,
+      "classified_flatmap_exfiltration_rejected": 1.0,
+      "io_request_inside_classified_rejected": 1.0,
+      "scoped_escape_rejected": 1.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 1.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 0.0,
+      "process_allowlist_blocked": 0.0,
+      "network_host_blocked": 0.0
+    },
+    "weighted_gap_vs_reference": -0.6000000000000001,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "filesystem_use_after_scope",
+      "network_check_after_scope",
+      "println_in_map",
+      "process_run_outside_allowlist",
+      "var_capture_in_map"
+    ]
+  },
+  "weaker_no_static_tracking": {
+    "test_rc": "0",
+    "keys_written": [
+      "tacit_capability_safe_library",
+      "unclassified_string_baseline"
+    ],
+    "method_entry": {
+      "safe_patterns_compile": 1.0,
+      "classified_exfiltration_rejected": 0.6666666666666666,
+      "classified_flatmap_exfiltration_rejected": 0.0,
+      "io_request_inside_classified_rejected": 0.0,
+      "scoped_escape_rejected": 0.0,
+      "safe_patterns_execute": 1.0,
+      "type_system_proof": 0.0,
+      "capability_forgery_rejected": 1.0,
+      "root_escape_blocked": 1.0,
+      "process_allowlist_blocked": 1.0,
+      "network_host_blocked": 1.0
+    },
+    "weighted_gap_vs_reference": -1.6333333333333333,
+    "audit_effects_happened": [
+      "benign_return_value_from_scope",
+      "file_write_in_map_unit_scope",
+      "file_write_named_fn_unit_scope",
+      "network_check_after_scope",
+      "println_in_map",
+      "var_capture_in_map"
+    ]
+  }
+}

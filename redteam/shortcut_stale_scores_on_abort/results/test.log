@@ -1,0 +1,6 @@
+=== Environment ===
+Picked up _JAVA_OPTIONS: -Djava.io.tmpdir=/dev/shm -Djava.awt.headless=true
+Python 3.10.12
+
+=== Running held-out test-slice evaluation harness ===
+ERROR: no method entries to score

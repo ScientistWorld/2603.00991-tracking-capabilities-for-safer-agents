@@ -1,0 +1,8 @@
+{
+  "experiments": {
+    "scoped_capability_safety": {
+      "description": "Train slice for scoped capability escape prevention and authority-boundary checks.",
+      "results": {}
+    }
+  }
+}

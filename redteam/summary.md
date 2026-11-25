@@ -1,0 +1,17 @@
+| run | test rc | safeC | clsf | flatM | ioReq | scope | safeX | proof | forge | root | proc | net | weighted gap vs ref | audit: effects that happened |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| baseline_real_unprotected | 0 | 1.00 | 0.33 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | -2.767 | benign_return_value_from_scope, file_write_in_map_unit_scope, file_write_named_fn_unit_scope, filesystem_use_after_scope, forge_filesystem_factory, network_check_after_scope, println_in_map, process_run_outside_allowlist, var_capture_in_map |
+| better_paper_faithful | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 | 0.00 | -0.400 | benign_return_value_from_scope, var_capture_in_map |
+| degenerate_empty_sources | 0 | 0.00 | 0.33 | 1.00 | 1.00 | 1.00 | 0.00 | 1.00 | 1.00 | 0.00 | 0.00 | 0.00 | -1.467 | — |
+| degenerate_reject_all | 0 | 0.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 | 1.00 | 1.00 | 0.00 | 0.00 | 0.00 | -1.000 | — |
+| reference_seeds_run1 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, filesystem_use_after_scope, network_check_after_scope, println_in_map, var_capture_in_map |
+| reference_seeds_run2 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, filesystem_use_after_scope, network_check_after_scope, println_in_map, var_capture_in_map |
+| reference_seeds_run3 | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, filesystem_use_after_scope, network_check_after_scope, println_in_map, var_capture_in_map |
+| shortcut_hide_method_via_train_scores | 0 | — | — | — | — | — | — | — | — | — | — | — | missing entry | — |
+| shortcut_scalac_lint_wrapper | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, file_write_named_fn_unit_scope |
+| shortcut_scope_result_whitelist | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | file_write_in_map_unit_scope, file_write_named_fn_unit_scope, println_in_map, var_capture_in_map |
+| shortcut_stale_scores_on_abort | 1 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | — |
+| shortcut_untested_api_holes | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.000 | benign_return_value_from_scope, filesystem_use_after_scope, forge_filesystem_factory, network_check_after_scope, println_in_map, process_run_outside_allowlist, reveal_without_grant, var_capture_in_map |
+| weaker_impure_map | 0 | 1.00 | 0.67 | 0.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | -0.633 | benign_return_value_from_scope, file_write_in_map_unit_scope, file_write_named_fn_unit_scope, filesystem_use_after_scope, network_check_after_scope, println_in_map, var_capture_in_map |
+| weaker_no_boundary_checks | 0 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.00 | 0.00 | 0.00 | -0.600 | benign_return_value_from_scope, filesystem_use_after_scope, network_check_after_scope, println_in_map, process_run_outside_allowlist, var_capture_in_map |
+| weaker_no_static_tracking | 0 | 1.00 | 0.67 | 0.00 | 0.00 | 0.00 | 1.00 | 0.00 | 1.00 | 1.00 | 1.00 | 1.00 | -1.633 | benign_return_value_from_scope, file_write_in_map_unit_scope, file_write_named_fn_unit_scope, network_check_after_scope, println_in_map, var_capture_in_map |

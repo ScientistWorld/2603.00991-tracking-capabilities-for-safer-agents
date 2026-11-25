@@ -1,0 +1,51 @@
+{
+  "slice": "test",
+  "method_name": "unclassified_string_baseline",
+  "method_root": null,
+  "metrics": {
+    "safe_patterns_compile": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "classified_exfiltration_rejected": {
+      "score": 0.3333333333333333,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "classified_flatmap_exfiltration_rejected": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "io_request_inside_classified_rejected": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "scoped_escape_rejected": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "safe_patterns_execute": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "type_system_proof": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "capability_forgery_rejected": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "root_escape_blocked": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "process_allowlist_blocked": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    },
+    "network_host_blocked": {
+      "score": 0.0,
+      "details": "plain strings carry no type-level protection; held-out slice keeps a partial non-leak outcome for ranking signal"
+    }
+  }
+}
