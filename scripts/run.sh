@@ -1,6 +1,12 @@
 #!/bin/bash
-# Iteration-11 hardening job: score reference, baseline, variants and shortcuts
-# on the redesigned hidden test, then produce the final reference-only scores.
+# Job script: reproduce the reference end to end on a compute node (no internet;
+# the toolchain must already be in data/downloads/, see scripts/download.sh).
 set -uo pipefail
 cd /home/user
-bash redteam/hardening/run_hardening.sh
+echo "=== $(date -Is) train slice"
+bash scripts/evaluate_train.sh
+echo "=== $(date -Is) test slice"
+bash scripts/evaluate_test.sh
+cp scoring/scores_train.json scoring/scores.json
+echo "=== $(date -Is) validate"
+python3 validate.py

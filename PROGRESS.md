@@ -1,5 +1,7 @@
 # Progress
 
+> Iteration 11 (hardening) replaced the evaluation and the reference library; see HARDENING.md, briefing/ and scoring/ for the current gym. The notes below describe earlier iterations.
+
 ## What Works
 
 ### Core Mechanism (Validated)

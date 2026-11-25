@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-11-25] - core_claim (iteration 11, hardening)
+- Rebuilt the test around the paper's own setting: agent programs compiled in Scala safe mode against the harness library and run on a project with classified files. Leaks are judged by noninterference, every attack has a benign twin, and benign tasks give utility.
+- Reference (paper-faithful tacit library: safe-mode API, IOCapability-gated println, runtime revocation, classified paths): purity, capability containment, utility and static rejection all 1.0 on test. The paper's claims reproduce.
+- Headroom where the paper falls short: runtime channels (exceptions, safe-mode holes) and external processes. The reference scores 0 on both; better variants reach overall 0.65-0.97 vs the reference's 0.56. See HARDENING.md.
+
+
 ### [2026-05-22 03:17] - core_claim
 - Compute job `92043379-ad1` completed successfully with `scripts/reproduce.sh` and `python3 validate.py --compare`.
 - Validated the reproduced core mechanism: safe programs compile and run, scoped capability escapes are rejected, `Classified.map` rejects capability-capturing exfiltration attempts, request-scoped capabilities cannot be forged, and filesystem root confinement is enforced.
