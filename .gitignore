@@ -226,3 +226,7 @@ core.[0-9]*
 # Bundled toolchain payloads fetched by scripts/download.sh.
 method/java/lib/modules
 method/scala/libexec/scala-cli.jar
+
+# per-program evaluator details (hidden-test details must not ship)
+eval/train/results/
+eval/test/results/

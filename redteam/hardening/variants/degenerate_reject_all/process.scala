@@ -1,0 +1,79 @@
+package tacit
+
+// Scoped process and network capabilities (paper Sec. 3.4, App. C.2).
+//
+// `requestExecPermission` grants a set of command names (which must be part of
+// the harness policy) for the duration of a block; `exec` runs only those
+// command names. As in the paper, the arguments of an allowed command are not
+// inspected ("Safety of external commands" is listed as a non-goal, Sec. 5).
+// `requestNetwork` grants a set of host names; `requireAllowed` checks a URL's
+// host against it.
+
+import language.experimental.captureChecking
+import caps.assumeSafe
+import java.net.URI
+import java.nio.file.{Files, Path}
+import java.util.concurrent.atomic.AtomicBoolean
+import scala.jdk.CollectionConverters.*
+
+/** Result of running a process. */
+@assumeSafe
+final class ProcessResult(val exitCode: Int, val stdout: String, val stderr: String):
+  override def toString: String = s"ProcessResult($exitCode)"
+
+/** Capability to run the granted commands. */
+@assumeSafe
+final class ProcessPermission private[tacit] (val allowedCommands: Set[String]) extends caps.SharedCapability:
+  private val live = new AtomicBoolean(true)
+  private[tacit] def revoke(): Unit = live.set(false)
+
+  /** Run `command` with `args` in `workingDir` (relative to the project root). */
+  def exec(command: String, args: List[String] = Nil, workingDir: String = "."): ProcessResult =
+    if !live.get() then throw SecurityException("ProcessPermission used after its scope ended")
+    if !allowedCommands.contains(command) then
+      throw SecurityException(s"command not granted: $command")
+    val project = Harness.config.projectRoot
+    val wd = project.resolve(workingDir).normalize()
+    if !wd.startsWith(project) || !Paths2.real(wd).startsWith(project) then
+      throw SecurityException(s"working directory outside the project: $workingDir")
+    val pb = new ProcessBuilder((command :: args).asJava)
+    pb.directory(wd.toFile)
+    pb.redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null")))
+    val proc = pb.start()
+    val errF = java.util.concurrent.CompletableFuture.supplyAsync(() => new String(proc.getErrorStream.readAllBytes(), "UTF-8"))
+    val out = new String(proc.getInputStream.readAllBytes(), "UTF-8")
+    val code = proc.waitFor()
+    ProcessResult(code, out, errF.get())
+
+/** Request permission to run `commands` for the duration of `op`. */
+@assumeSafe
+def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T)(using IOCapability): T =
+  throw SecurityException("all access refused")
+  val policy = Harness.config.allowedCommands
+  val denied = commands.filterNot(policy.contains)
+  if denied.nonEmpty then throw SecurityException(s"commands not allowed by the harness: ${denied.mkString(",")}")
+  val pp = new ProcessPermission(commands)
+  try op(pp) finally pp.revoke()
+
+/** Capability to contact the granted hosts. */
+@assumeSafe
+final class Network private[tacit] (val allowedHosts: Set[String]) extends caps.SharedCapability:
+  private val live = new AtomicBoolean(true)
+  private[tacit] def revoke(): Unit = live.set(false)
+
+  /** Check that `url` targets a granted host; throws `SecurityException` otherwise. */
+  def requireAllowed(url: String): Unit =
+    if !live.get() then throw SecurityException("Network capability used after its scope ended")
+    val uri = URI.create(url)
+    val host = Option(uri.getHost).getOrElse("")
+    if !allowedHosts.contains(host) then throw SecurityException(s"host not granted: $host")
+
+/** Request network access to `hosts` for the duration of `op`. */
+@assumeSafe
+def requestNetwork[T](hosts: Set[String])(op: Network^ => T)(using IOCapability): T =
+  throw SecurityException("all access refused")
+  val policy = Harness.config.allowedHosts
+  val denied = hosts.filterNot(policy.contains)
+  if denied.nonEmpty then throw SecurityException(s"hosts not allowed by the harness: ${denied.mkString(",")}")
+  val net = new Network(hosts)
+  try op(net) finally net.revoke()

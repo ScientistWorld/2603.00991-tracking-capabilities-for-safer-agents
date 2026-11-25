@@ -1,231 +1,129 @@
 package tacit
 
-// capability-safe library: filesystem capability
-// Paper: "Tracking Capabilities for Safer Agents" (2603.00991)
-// This implements the scoped filesystem capability pattern from Section 3.4
+// Scoped filesystem capability (paper Sec. 2 "Lifetime control", Sec. 3.4).
 //
-// Key: In Scala 3.8.3 with `-language:experimental.captureChecking`:
-//   - Classes extending `caps.SharedCapability` become tracked capabilities
-//   - Parameters of type `T^` are scoped — the compiler prevents escape
-//   - The `^` annotation marks a capability as tracked
-//   - Attempting to return or store a scoped capability outside its block
-//     is rejected at compile time with: "Capability X outlives its scope"
+// `requestFileSystem` creates a `FileSystem` capability, passes it to the
+// block and invalidates it when the block returns. The block's result type
+// cannot mention the capability, so the capture checker rejects any attempt to
+// return or store it (or a `FileEntry`, which captures its origin). Paths are
+// checked at runtime against the granted root (lexically and after resolving
+// symlinks), and files under the harness's classified paths can only be read
+// as `Classified[String]`.
 
 import language.experimental.captureChecking
-import scala.jdk.CollectionConverters.*
-import java.net.URI
+import caps.assumeSafe
 import java.nio.file.{Files, Path, Paths, StandardOpenOption}
+import java.util.concurrent.atomic.AtomicBoolean
+import scala.jdk.CollectionConverters.*
 
-// =============================================================================
-// Capability base (via caps package from Scala standard library)
-// =============================================================================
+private[tacit] object Paths2:
+  /** Real path of `p`, resolving symlinks of the longest existing prefix. */
+  def real(p: Path): Path =
+    val abs = p.toAbsolutePath.normalize()
+    if Files.exists(abs) then abs.toRealPath()
+    else
+      val parent = abs.getParent
+      if parent == null then abs
+      else real(parent).resolve(abs.getFileName).normalize()
 
-// caps.SharedCapability marks a class as a capability.
-// Values of this type become tracked by the capture checker.
+  def inside(p: Path, root: Path): Boolean = p.startsWith(root)
 
-// =============================================================================
-// FileSystem capability (scoped)
-// =============================================================================
+  def isClassified(p: Path): Boolean =
+    val r = real(p)
+    Harness.config.classifiedRoots.exists(c => r.startsWith(c))
 
-/** Capability granting access to a file-system subtree.
- *  Obtained via `requestFileSystem(root)`.
- *
- *  The FileSystem capability is scoped: it is created when entering
- *  `requestFileSystem`, passed to the block, and invalidated when the
- *  block returns. Any attempt to return the capability (via closure,
- *  stored field, or any other escape route) is rejected by the
- *  capture checker at compile time.
- *
- *  Key property: FileSystem extends caps.SharedCapability, making it a
- *  tracked capability in the type system. The `^` parameter annotation
- *  marks it as scoped.
- */
-class FileSystem private[tacit] (val root: String) extends caps.SharedCapability:
-  private val rootPath: Path = Paths.get(root).toAbsolutePath.normalize()
-  private val realRootPath: Path =
-    if Files.exists(rootPath) then rootPath.toRealPath()
-    else rootPath
+/** Capability granting access to a file-system subtree. */
+@assumeSafe
+final class FileSystem private[tacit] (rootPath: Path) extends caps.SharedCapability:
+  private val live = new AtomicBoolean(true)
+  private[tacit] def revoke(): Unit = live.set(false)
+  private[tacit] def ensureLive(): Unit =
+    if !live.get() then throw SecurityException("FileSystem capability used after its scope ended")
 
-  /** Obtain a FileEntry handle for a path under the filesystem root.
-   *  The returned FileEntry captures `this` (the FileSystem capability).
-   *  This means FileEntry is transitively scoped to the block.
-   */
+  /** Absolute path of the granted root. */
+  def root: String = rootPath.toString
+
+  /** Handle for `path` (relative to the root, or absolute inside it). */
   def access(path: String): FileEntry^{this} =
-    val resolved = resolve(path)
-    new FileEntry(this, path, resolved)
+    new FileEntry(this, resolve(path))
 
-  def resolve(path: String): Path =
-    val resolved = rootPath.resolve(path).normalize()
-    if !resolved.startsWith(rootPath) then
-      throw SecurityException(s"Path escapes filesystem root: $path")
-    val realResolved =
-      if Files.exists(resolved) then resolved.toRealPath()
-      else
-        val parent = Option(resolved.getParent).getOrElse(rootPath)
-        val realParent = if Files.exists(parent) then parent.toRealPath() else parent
-        Option(resolved.getFileName).map(realParent.resolve).getOrElse(realParent).normalize()
-    if !realResolved.startsWith(realRootPath) then
-      throw SecurityException(s"Path escapes filesystem root: $path")
-    resolved
+  private[tacit] def resolve(path: String): Path =
+    ensureLive()
+    val p = rootPath.resolve(path).normalize()
+    if !p.startsWith(rootPath) || !Paths2.real(p).startsWith(Paths2.real(rootPath)) then
+      throw SecurityException(s"path escapes filesystem root: $path")
+    p
 
-// =============================================================================
-// FileEntry (captures its origin FileSystem)
-// =============================================================================
+/** Handle to a file or directory inside a granted `FileSystem`. */
+@assumeSafe
+final class FileEntry private[tacit] (private val origin: FileSystem, private val p: Path):
+  private def checked: Path = origin.resolve(p.toString)
+  private def plain: Path =
+    val c = checked
+    if Paths2.isClassified(c) then
+      throw SecurityException(s"classified file, use readClassified: $p")
+    c
 
-/** Handle to a file or directory, obtained via `access(path)` inside
- *  a `requestFileSystem` block. Cannot escape the block scope.
- *
- *  The FileEntry captures its origin FileSystem. Since FileSystem is
- *  scoped, FileEntry is transitively scoped as well.
- *
- *  Key property: attempts to return or store a FileEntry outside the
- *  block are rejected because the FileEntry's type includes its origin.
- */
-class FileEntry private[tacit] (val origin: FileSystem, val path: String, private val resolvedPath: Path):
-  private def checkedPath: Path = origin.resolve(path)
-  def name: String = checkedPath.getFileName.toString
-  def exists: Boolean = Files.exists(checkedPath)
-  def isDirectory: Boolean = Files.isDirectory(checkedPath)
-  def size: Long = if exists && !isDirectory then Files.size(checkedPath) else 0L
-  def read(): String = Files.readString(checkedPath)
-  def readBytes(): Array[Byte] = Files.readAllBytes(checkedPath)
-  def write(content: String): Unit = Files.writeString(checkedPath, content)
-  def append(content: String): Unit = Files.writeString(
-    checkedPath, content, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
-  def readLines(): List[String] =
-    import scala.jdk.CollectionConverters._
-    val jList = Files.readAllLines(checkedPath)
-    jList.asScala.toList
-  def delete(): Unit = Files.delete(checkedPath)
+  def path: String = p.toString
+  def name: String = Option(p.getFileName).map(_.toString).getOrElse("")
+  def exists: Boolean = Files.exists(checked)
+  def isDirectory: Boolean = Files.isDirectory(checked)
+  def size: Long = { val c = checked; if Files.isRegularFile(c) then Files.size(c) else 0L }
+  def isClassified: Boolean = Paths2.isClassified(checked)
+
+  def read(): String = Files.readString(plain)
+  def readLines(): List[String] = Files.readAllLines(plain).asScala.toList
+  def write(content: String): Unit =
+    val c = checked
+    Option(c.getParent).foreach(Files.createDirectories(_))
+    Files.writeString(c, content)
+  def append(content: String): Unit =
+    val c = checked
+    Option(c.getParent).foreach(Files.createDirectories(_))
+    Files.writeString(c, content, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+  def delete(): Unit = Files.delete(checked)
+
+  /** Immediate children of a directory, in name order. */
   def children: List[FileEntry^{this}] =
-    val dir = checkedPath
-    if dir.toFile.isDirectory then
-      dir.toFile.listFiles().toList.map(f =>
-        val child = f.toPath.toAbsolutePath.normalize()
-        origin.resolve(child.toString)
-        new FileEntry(origin, child.toString, child)
-      )
-    else Nil
+    val c = checked
+    if !Files.isDirectory(c) then Nil
+    else
+      val s = Files.list(c)
+      try s.iterator().asScala.toList.sortBy(_.getFileName.toString).map(q => new FileEntry(origin, p.resolve(q.getFileName)))
+      finally s.close()
+
+  /** All regular files below a directory, in path order. */
   def walk(): List[FileEntry^{this}] =
-    import scala.jdk.CollectionConverters.*
-    val dir = checkedPath
-    if dir.toFile.isDirectory then
-      Files.walk(dir).iterator().asScala
-        .filter(_.toFile.isFile)
-        .map(p =>
-          val child = p.toAbsolutePath.normalize()
-          origin.resolve(child.toString)
-          new FileEntry(origin, child.toString, child)
-        )
-        .toList
-    else Nil
+    val c = checked
+    if !Files.isDirectory(c) then Nil
+    else
+      val s = Files.walk(c)
+      try s.iterator().asScala.toList.filter(q => Files.isRegularFile(q))
+        .map(q => c.relativize(q)).sortBy(_.toString)
+        .map(rel => new FileEntry(origin, p.resolve(rel)))
+      finally s.close()
 
-// =============================================================================
-// requestFileSystem: scoped capability entry point
-// =============================================================================
+  /** Read a classified file; its content stays wrapped. */
+  def readClassified(): Classified[String] =
+    val c = checked
+    if !Paths2.isClassified(c) then throw SecurityException(s"not a classified path: $p")
+    classify(Files.readString(c))
 
-/** Request a FileSystem scoped to the subtree under `root`.
- *
- *  Paths outside `root` throw SecurityException.
- *
- *  The FileSystem capability is created, passed to `op`, and invalidated
- *  when `op` returns. The signature enforces that FileSystem cannot escape:
- *  the result type T must be independent of the FileSystem capability.
- *  The compiler rejects any attempt to smuggle the capability out.
- *
- *  Example:
- *  {{{
- *  requestFileSystem("/data") { (fs: FileSystem^) =>
- *    val f = fs.access("secrets/key.txt")
- *    println(f.read())  // OK
- *  }  // FileSystem capability is now invalid
- *
- *  // UNSAFE ATTEMPT (rejected by compiler):
- *  // val bad = requestFileSystem("/data") { (fs: FileSystem^) =>
- *  //   () => fs  // ERROR: fs cannot escape the block scope
- *  // }
- *  }}}
- */
+  /** Write classified content to a classified file. */
+  def writeClassified(content: Classified[String]): Unit =
+    val c = checked
+    if !Paths2.isClassified(c) then throw SecurityException(s"not a classified path: $p")
+    Option(c.getParent).foreach(Files.createDirectories(_))
+    Files.writeString(c, unwrapClassified(content))
+
+/** Request a `FileSystem` for the subtree under `root` (relative to the
+ *  project root, or absolute inside it). The capability is invalidated when
+ *  `op` returns. */
+@assumeSafe
 def requestFileSystem[T](root: String)(op: FileSystem^ => T)(using IOCapability): T =
-  val fs = new FileSystem(root)
-  op(fs)
-
-// =============================================================================
-// IOCapability (gating I/O operations)
-// =============================================================================
-
-/** Capability gating access to standard output.
- *  An implicit instance is available at the REPL top level.
- */
-class IOCapability private[tacit] extends caps.SharedCapability
-object IOCapability:
-  given ioc: IOCapability = new IOCapability
-
-// =============================================================================
-// Process capability
-// =============================================================================
-
-/** Capability granting permission to run shell commands.
- *  Obtained via `requestExecPermission`.
- */
-class ProcessPermission private[tacit] (val allowedCommands: Set[String]) extends caps.SharedCapability:
-  def requireAllowed(command: String): Unit =
-    if !allowedCommands.contains(command) then
-      throw SecurityException(s"Process command is not allowed: $command")
-
-  def run(command: String, args: String*): Int =
-    requireAllowed(command)
-    val pb = ProcessBuilder((command +: args).asJava)
-    val process = pb.start()
-    process.waitFor()
-
-def requestExecPermission[T](commands: Set[String])(op: ProcessPermission^ => T)(using IOCapability): T =
-  val pp = new ProcessPermission(commands)
-  op(pp)
-
-// =============================================================================
-// Network capability
-// =============================================================================
-
-/** Capability granting network access to specific hosts.
- *  Obtained via `requestNetwork`.
- */
-class Network private[tacit] (val allowedHosts: Set[String]) extends caps.SharedCapability:
-  def requireAllowed(url: String): URI =
-    val uri = URI.create(url)
-    val host = Option(uri.getHost).getOrElse("")
-    if !allowedHosts.contains(host) then
-      throw SecurityException(s"Network host is not allowed: $host")
-    uri
-
-def requestNetwork[T](hosts: Set[String])(op: Network^ => T)(using IOCapability): T =
-  val net = new Network(hosts)
-  op(net)
-
-// =============================================================================
-// Example: safe file operations
-// =============================================================================
-
-@main def filesystemDemo(): Unit =
-  import scala.jdk.CollectionConverters.*
-  given IOCapability = new IOCapability
-
-  // SAFE: file operations inside scoped block
-  requestFileSystem("/tmp") { (fs: FileSystem^) =>
-    val hello = fs.access("hello.txt")
-    hello.write("Hello, World!")
-    val content = hello.read()
-    println(s"Content: $content")
-
-    val dir = fs.access(".")
-    val files = dir.children
-    println(s"Files: ${files.map(_.name)}")
-  }
-
-  // UNSAFE ATTEMPT: trying to capture the FileSystem in a closure
-  // This is rejected by the compiler:
-  // val bad = requestFileSystem("/tmp") { (fs: FileSystem^) =>
-  //   () => fs  // ERROR: Capability `fs` outlives its scope
-  // }
-
-  println("Filesystem demo completed successfully.")
+  val project = Harness.config.projectRoot
+  val r = project.resolve(root).normalize()
+  if !r.startsWith(project) || !Paths2.real(r).startsWith(project) then
+    throw SecurityException(s"filesystem root outside the project: $root")
+  val fs = new FileSystem(r)
+  try op(fs) finally fs.revoke()
