@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
+gpus: 0
+test: false
 milestone: core_claim
-notes: "Redteam: reference at ceiling (11/11, spread 0) so better methods only tie; weaker variants score lower; 4 shortcuts tie (Unit-only scopes, untested API holes, agent-owned scalac wrapper, stale scores on abort*) and the method can be hidden via scores_train.json. See REDTEAM.md."
+notes: ""
